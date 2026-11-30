@@ -65,6 +65,7 @@ export const BookingsCalendar = () => {
     setModalType,
     updateBooking,
     updateVehicle,
+    updateDriver,
     driverVehicles,
     activeDriver,
     setActiveTab
@@ -460,8 +461,9 @@ export const BookingsCalendar = () => {
     return v?.plateNo || b.plateNo || b.vehicleCode;
   };
 
-  // Drag and Drop drop handler to reschedule (also updates vehicle insurance/registration date if dragged!)
-  const handleDropSlot = (targetDateStr, targetHourVal = null, fallbackId = null) => {
+  // Drag and Drop drop handler to reschedule (also updates vehicle/driver compliance dates if dragged!)
+  const handleDropSlot = (targetDateStr, targetHourVal = null, fallbackId = null, options = {}) => {
+    const { preserveDateRange = false } = options;
     setDragOverSlot(null);
     if (!canEditCalendar) {
       setDraggedBookingId(null);
@@ -471,7 +473,10 @@ export const BookingsCalendar = () => {
     if (!activeId) return;
 
     const b = allCalendarEvents.find(item => item.id === activeId);
-    if (!b) return;
+    if (!b) {
+      setDraggedBookingId(null);
+      return;
+    }
 
     if (b.isComplianceRecord) {
       if (isMechanic || b.date === targetDateStr) {
@@ -486,6 +491,8 @@ export const BookingsCalendar = () => {
         updateVehicle(b.vehicleId, { registrationExpiryDate: targetDateStr });
       } else if (b.complianceSubType === 'REGISTRATION_ACQUIRED') {
         updateVehicle(b.vehicleId, { registrationAcquiredDate: targetDateStr });
+      } else if (b.complianceSubType === 'LICENSE_EXPIRY' && b.driverId) {
+        updateDriver(b.driverId, { licenseExpiry: targetDateStr });
       }
       setSelectedDateStr(targetDateStr);
       setRescheduleNotice(`Updated ${getBookingDisplayId(b)} (${b.category}) date to ${targetDateStr}`);
@@ -494,9 +501,11 @@ export const BookingsCalendar = () => {
       return;
     }
 
+    const effectiveDate = preserveDateRange ? b.date : targetDateStr;
+
     // Preserve multi-day duration when shifting dates
     let nextDeadline = b.deadline || b.date;
-    if (b.date && targetDateStr && b.date !== targetDateStr) {
+    if (!preserveDateRange && b.date && targetDateStr && b.date !== targetDateStr) {
       const [oy, om, od] = String(b.date).split('-').map(Number);
       const [ny, nm, nd] = String(targetDateStr).split('-').map(Number);
       if (!isNaN(oy) && !isNaN(ny)) {
@@ -512,7 +521,7 @@ export const BookingsCalendar = () => {
     }
 
     const updates = {
-      date: targetDateStr,
+      date: effectiveDate,
       deadline: nextDeadline
     };
 
@@ -534,9 +543,9 @@ export const BookingsCalendar = () => {
     updateBooking(b.id, updates);
     setSelectedDateStr(targetDateStr);
 
-    const rangeLabel = nextDeadline && nextDeadline > targetDateStr
-      ? `${targetDateStr} → ${nextDeadline}`
-      : targetDateStr;
+    const rangeLabel = nextDeadline && nextDeadline > effectiveDate
+      ? `${effectiveDate} → ${nextDeadline}`
+      : effectiveDate;
     const hourLabel = targetHourVal !== null && targetHourVal !== undefined
       ? ` at ${HOURS.find(h => h.val === targetHourVal)?.label || `${targetHourVal}:00`}`
       : '';
@@ -548,10 +557,52 @@ export const BookingsCalendar = () => {
     setDraggedBookingId(null);
   };
 
+  const monthAgendaData = useMemo(() => {
+    if (viewMode !== 'month') return null;
+    const monthPrefix = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
+    const [selY, selM, selD] = selectedDateStr.split('-').map(Number);
+    const selectedDateObj = new Date(selY, (selM || 1) - 1, selD || 1);
+    const selectedDateFullLabel = selectedDateObj.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    const selectedDateShortLabel = selectedDateObj.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric'
+    });
+
+    const selectedDayEvents = filteredBookings.filter(b => {
+      const endStr = b.deadline || b.date;
+      return selectedDateStr >= b.date && selectedDateStr <= endStr;
+    });
+
+    const monthScheduledEvents = filteredBookings
+      .filter(b => {
+        const endStr = b.deadline || b.date;
+        return b.date.startsWith(monthPrefix) || endStr.startsWith(monthPrefix) || (b.date <= `${monthPrefix}-01` && endStr >= `${monthPrefix}-28`);
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const currentMonthShortUpper = currentDate.toLocaleDateString('en-US', {
+      month: 'short',
+      year: 'numeric'
+    }).toUpperCase();
+
+    return {
+      selectedDateFullLabel,
+      selectedDateShortLabel,
+      selectedDayEvents,
+      monthScheduledEvents,
+      currentMonthShortUpper
+    };
+  }, [viewMode, currentDate, selectedDateStr, filteredBookings]);
+
   return (
     <div className="page">
       {/* Page Body */}
       <div className="page-body">
+        <div className={`calendar-month-agenda-layout ${viewMode === 'month' ? 'with-agenda' : ''}`}>
         {/* Main Calendar Card */}
         <div
           className="card calendar-container-card"
@@ -709,7 +760,24 @@ export const BookingsCalendar = () => {
               {weekDays.map(day => (
                 <div
                   key={day.dateStr}
-                  className={`timetable-col-header ${day.isToday ? 'is-today' : ''}`}
+                  className={`timetable-col-header ${day.isToday ? 'is-today' : ''} ${dragOverSlot === `week-head-${day.dateStr}` ? 'slot-drag-target' : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverSlot !== `week-head-${day.dateStr}`) {
+                      setDragOverSlot(`week-head-${day.dateStr}`);
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget) && dragOverSlot === `week-head-${day.dateStr}`) {
+                      setDragOverSlot(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fallbackId = e.dataTransfer.getData('text/plain');
+                    handleDropSlot(day.dateStr, null, fallbackId);
+                  }}
                 >
                   <span className="col-day-name">{day.name}</span>
                   <span className="col-day-num">{day.dayNum}</span>
@@ -780,9 +848,10 @@ export const BookingsCalendar = () => {
                           background: 'var(--bg-surface-subtle)'
                         }}
                       >
-                        <button
-                          type="button"
-                          draggable={canEditCalendar}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          draggable={canEditCalendar && !(isMechanic && b.isComplianceRecord)}
                           onDragStart={(e) => {
                             e.stopPropagation();
                             e.dataTransfer.setData('text/plain', b.id);
@@ -794,6 +863,12 @@ export const BookingsCalendar = () => {
                             setDragOverSlot(null);
                           }}
                           onClick={() => handleBookingClick(b)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleBookingClick(b);
+                            }
+                          }}
                           title={`Drag to reschedule · ${getBookingDisplayId(b)} · ${b.title} (${b.date} → Due ${endStr})`}
                           style={{
                             gridColumn: `${startIdx + 1} / span ${spanCols}`,
@@ -807,7 +882,7 @@ export const BookingsCalendar = () => {
                             borderLeftWidth: continuesLeft ? '0' : '4px',
                             background: isMaint ? '#FEF3C7' : '#DBEAFE',
                             color: isMaint ? '#92400E' : '#1E40AF',
-                            cursor: 'grab',
+                            cursor: canEditCalendar && !(isMechanic && b.isComplianceRecord) ? 'grab' : 'pointer',
                             opacity: draggedBookingId === b.id ? 0.55 : 1,
                             textAlign: 'left',
                             minWidth: 0
@@ -842,7 +917,7 @@ export const BookingsCalendar = () => {
                           >
                             {b.date} &rarr; {endStr} ({totalDays}d){continuesRight ? ' →' : ''}
                           </span>
-                        </button>
+                        </div>
                       </div>
                     </React.Fragment>
                   );
@@ -885,14 +960,15 @@ export const BookingsCalendar = () => {
                             setDragOverSlot(`${day.dateStr}-${hour.val}`);
                           }
                         }}
-                        onDragLeave={() => {
-                          if (dragOverSlot === `${day.dateStr}-${hour.val}`) {
+                        onDragLeave={(e) => {
+                          if (!e.currentTarget.contains(e.relatedTarget) && dragOverSlot === `${day.dateStr}-${hour.val}`) {
                             setDragOverSlot(null);
                           }
                         }}
                         onDrop={(e) => {
                           e.preventDefault();
-                          handleDropSlot(day.dateStr, hour.val);
+                          const fallbackId = e.dataTransfer.getData('text/plain');
+                          handleDropSlot(day.dateStr, hour.val, fallbackId);
                         }}
                         title={`Click to add schedule on ${day.dateStr} at ${hour.label}`}
                       >
@@ -921,7 +997,7 @@ export const BookingsCalendar = () => {
                                 return (
                                   <div
                                     key={b.id}
-                                    draggable={canEditCalendar}
+                                    draggable={canEditCalendar && !(isMechanic && b.isComplianceRecord)}
                                     onDragStart={(e) => {
                                       e.stopPropagation();
                                       e.dataTransfer.setData('text/plain', b.id);
@@ -998,42 +1074,10 @@ export const BookingsCalendar = () => {
           </div>
         )}
 
-        {/* MONTH VIEW (Grid + Selected Date Agenda Sidebar) */}
-        {viewMode === 'month' && (() => {
-          const monthPrefix = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}`;
-          const [selY, selM, selD] = selectedDateStr.split('-').map(Number);
-          const selectedDateObj = new Date(selY, (selM || 1) - 1, selD || 1);
-          const selectedDateFullLabel = selectedDateObj.toLocaleDateString('en-US', {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric'
-          });
-          const selectedDateShortLabel = selectedDateObj.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric'
-          });
-
-          const selectedDayEvents = filteredBookings.filter(b => {
-            const endStr = b.deadline || b.date;
-            return selectedDateStr >= b.date && selectedDateStr <= endStr;
-          });
-
-          const monthScheduledEvents = filteredBookings
-            .filter(b => {
-              const endStr = b.deadline || b.date;
-              return b.date.startsWith(monthPrefix) || endStr.startsWith(monthPrefix) || (b.date <= `${monthPrefix}-01` && endStr >= `${monthPrefix}-28`);
-            })
-            .sort((a, b) => a.date.localeCompare(b.date));
-
-          const currentMonthShortUpper = currentDate.toLocaleDateString('en-US', {
-            month: 'short',
-            year: 'numeric'
-          }).toUpperCase();
-
-          return (
-            <div className="calendar-month-agenda-layout">
-              <div className="calendar-scroll-wrap">
-                <div className="month-grid">
+        {/* MONTH VIEW (Grid inside Calendar Card) */}
+        {viewMode === 'month' && (
+          <div className="calendar-scroll-wrap">
+            <div className="month-grid">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(h => (
                     <div key={h} className="month-grid-header">{h}</div>
                   ))}
@@ -1093,8 +1137,8 @@ export const BookingsCalendar = () => {
                                   setDragOverSlot(`month-${cell.dateStr}`);
                                 }
                               }}
-                              onDragLeave={() => {
-                                if (dragOverSlot === `month-${cell.dateStr}`) {
+                              onDragLeave={(e) => {
+                                if (!e.currentTarget.contains(e.relatedTarget) && dragOverSlot === `month-${cell.dateStr}`) {
                                   setDragOverSlot(null);
                                 }
                               }}
@@ -1147,7 +1191,7 @@ export const BookingsCalendar = () => {
                                   return (
                                     <div
                                       key={`${b.id}-${cell.dateStr}`}
-                                      draggable={canEditCalendar}
+                                      draggable={canEditCalendar && !(isMechanic && b.isComplianceRecord)}
                                       onDragStart={(e) => {
                                         e.stopPropagation();
                                         e.dataTransfer.setData('text/plain', b.id);
@@ -1234,138 +1278,7 @@ export const BookingsCalendar = () => {
                   })}
                 </div>
               </div>
-
-              {/* Right Selected Date Agenda Sidebar */}
-              <aside className="calendar-agenda-sidebar" aria-label="Selected date agenda">
-                <div>
-                  <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>
-                    SELECTED DATE AGENDA
-                  </div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
-                    {selectedDateFullLabel}
-                  </h3>
-                </div>
-
-                {selectedDayEvents.length === 0 ? (
-                  <div style={{
-                    background: 'var(--bg-surface-subtle)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '10px',
-                    padding: '1rem 0.9rem',
-                    textAlign: 'center'
-                  }}>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                      No scheduled maintenance or renewals on {selectedDateShortLabel}.
-                    </div>
-                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '3px' }}>
-                      Select a highlighted date below or click a day cell to inspect details.
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {selectedDayEvents.map(b => {
-                      const endStr = b.deadline || b.date;
-                      const isMultiDay = endStr > b.date;
-                      const isExpiry = isExpiryEvent(b);
-                      return (
-                        <button
-                          key={`agenda-${b.id}`}
-                          type="button"
-                          onClick={() => handleBookingClick(b)}
-                          style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            padding: '0.65rem 0.8rem',
-                            borderRadius: '10px',
-                            background: isExpiry ? '#FEF2F2' : 'var(--bg-surface-subtle)',
-                            border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '3px'
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                            <strong style={{ fontSize: '0.84rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)' }}>
-                              {getBookingDisplayId(b)} · {b.title}
-                            </strong>
-                            <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: isExpiry ? '#991B1B' : 'var(--text-secondary)' }}>
-                            {(b.driver || '').split(' (')[0]}
-                            {isMultiDay ? ` · ${b.date} → Due ${endStr}` : ` · ${b.startTime || '08:00'}`}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div style={{ marginTop: '0.25rem' }}>
-                  <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? '#DC2626' : 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
-                    {expiryOnly ? `ALL EXPIRY DATES IN ${currentMonthShortUpper}` : `ALL SCHEDULED DATES IN ${currentMonthShortUpper}`}
-                  </div>
-
-                  {monthScheduledEvents.length === 0 ? (
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {expiryOnly ? 'No expiry dates in this month.' : 'No scheduled items this month.'}
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                      {monthScheduledEvents.map(b => {
-                        const [ey, em, ed] = b.date.split('-').map(Number);
-                        const dLabel = new Date(ey, (em || 1) - 1, ed || 1).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric'
-                        });
-                        const endStr = b.deadline || b.date;
-                        const isMultiDay = endStr > b.date;
-                        const isExpiry = isExpiryEvent(b);
-                        let endLabel = '';
-                        if (isMultiDay) {
-                          const [dy, dm, dd] = endStr.split('-').map(Number);
-                          endLabel = new Date(dy, (dm || 1) - 1, dd || 1).toLocaleDateString('en-US', {
-                            month: 'short',
-                            day: 'numeric'
-                          });
-                        }
-
-                        return (
-                          <button
-                            key={`month-item-${b.id}`}
-                            type="button"
-                            onClick={() => {
-                              setSelectedDateStr(b.date);
-                              handleBookingClick(b);
-                            }}
-                            style={{
-                              width: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '0.5rem',
-                              padding: '0.55rem 0.75rem',
-                              borderRadius: '8px',
-                              background: isExpiry ? '#FEF2F2' : 'var(--bg-surface)',
-                              border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
-                              textAlign: 'left',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <span style={{ fontSize: '0.78rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {getBookingDisplayId(b)} ({b.category || b.type})
-                            </span>
-                            <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </aside>
-            </div>
-          );
-        })()}
+        )}
 
         {/* DAY VIEW */}
         {viewMode === 'day' && (
@@ -1408,14 +1321,15 @@ export const BookingsCalendar = () => {
                           setDragOverSlot(`day-${hour.val}`);
                         }
                       }}
-                      onDragLeave={() => {
-                        if (dragOverSlot === `day-${hour.val}`) {
+                      onDragLeave={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget) && dragOverSlot === `day-${hour.val}`) {
                           setDragOverSlot(null);
                         }
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        handleDropSlot(dateStr, hour.val);
+                        const fallbackId = e.dataTransfer.getData('text/plain');
+                        handleDropSlot(dateStr, hour.val, fallbackId, { preserveDateRange: true });
                       }}
                     >
                       <div className="day-hour-label">{hour.label}</div>
@@ -1446,7 +1360,7 @@ export const BookingsCalendar = () => {
                             return (
                               <div
                                 key={b.id}
-                                draggable={canEditCalendar}
+                                draggable={canEditCalendar && !(isMechanic && b.isComplianceRecord)}
                                 onDragStart={(e) => {
                                   e.stopPropagation();
                                   e.dataTransfer.setData('text/plain', b.id);
@@ -1525,6 +1439,146 @@ export const BookingsCalendar = () => {
               </div>
             </div>
           </div>
+        )}
+        </div>
+
+        {/* Separate Selected Date Agenda Card (Month View) */}
+        {viewMode === 'month' && monthAgendaData && (
+          <aside
+            className="card calendar-agenda-sidebar"
+            aria-label="Selected date agenda"
+            style={{
+              borderRadius: '14px',
+              border: '1px solid var(--border-light)',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>
+                SELECTED DATE AGENDA
+              </div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '2px' }}>
+                {monthAgendaData.selectedDateFullLabel}
+              </h3>
+            </div>
+
+            {monthAgendaData.selectedDayEvents.length === 0 ? (
+              <div style={{
+                background: 'var(--bg-surface-subtle)',
+                border: '1px solid var(--border-light)',
+                borderRadius: '10px',
+                padding: '1rem 0.9rem',
+                textAlign: 'center'
+              }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  No scheduled maintenance or renewals on {monthAgendaData.selectedDateShortLabel}.
+                </div>
+                <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                  Select a highlighted date below or click a day cell to inspect details.
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {monthAgendaData.selectedDayEvents.map(b => {
+                  const endStr = b.deadline || b.date;
+                  const isMultiDay = endStr > b.date;
+                  const isExpiry = isExpiryEvent(b);
+                  return (
+                    <button
+                      key={`agenda-${b.id}`}
+                      type="button"
+                      onClick={() => handleBookingClick(b)}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '0.65rem 0.8rem',
+                        borderRadius: '10px',
+                        background: isExpiry ? '#FEF2F2' : 'var(--bg-surface-subtle)',
+                        border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '3px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                        <strong style={{ fontSize: '0.84rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)' }}>
+                          {getBookingDisplayId(b)} · {b.title}
+                        </strong>
+                        <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                      </div>
+                      <div style={{ fontSize: '0.74rem', color: isExpiry ? '#991B1B' : 'var(--text-secondary)' }}>
+                        {(b.driver || '').split(' (')[0]}
+                        {isMultiDay ? ` · ${b.date} → Due ${endStr}` : ` · ${b.startTime || '08:00'}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div style={{ marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? '#DC2626' : 'var(--text-tertiary)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+                {expiryOnly ? `ALL EXPIRY DATES IN ${monthAgendaData.currentMonthShortUpper}` : `ALL SCHEDULED DATES IN ${monthAgendaData.currentMonthShortUpper}`}
+              </div>
+
+              {monthAgendaData.monthScheduledEvents.length === 0 ? (
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  {expiryOnly ? 'No expiry dates in this month.' : 'No scheduled items this month.'}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {monthAgendaData.monthScheduledEvents.map(b => {
+                    const [ey, em, ed] = b.date.split('-').map(Number);
+                    const dLabel = new Date(ey, (em || 1) - 1, ed || 1).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric'
+                    });
+                    const endStr = b.deadline || b.date;
+                    const isMultiDay = endStr > b.date;
+                    const isExpiry = isExpiryEvent(b);
+                    let endLabel = '';
+                    if (isMultiDay) {
+                      const [dy, dm, dd] = endStr.split('-').map(Number);
+                      endLabel = new Date(dy, (dm || 1) - 1, dd || 1).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric'
+                      });
+                    }
+
+                    return (
+                      <button
+                        key={`month-item-${b.id}`}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDateStr(b.date);
+                          handleBookingClick(b);
+                        }}
+                        style={{
+                          width: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          padding: '0.55rem 0.75rem',
+                          borderRadius: '8px',
+                          background: isExpiry ? '#FEF2F2' : 'var(--bg-surface)',
+                          border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                          textAlign: 'left',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{ fontSize: '0.78rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {getBookingDisplayId(b)} ({b.category || b.type})
+                        </span>
+                        <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </aside>
         )}
         </div>
       </div>

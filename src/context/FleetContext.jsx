@@ -1944,6 +1944,21 @@ export const FleetProvider = ({ children }) => {
 
     setBookings(prev => prev.map(b => b.id === id ? { ...b, ...updates } : b));
 
+    // Sync linked WorkOrder schedule dates when a BK-<woId> calendar item is rescheduled
+    if (typeof id === 'string' && id.startsWith('BK-') && (updates.date !== undefined || updates.deadline !== undefined)) {
+      const linkedWoId = id.slice(3);
+      setWorkOrders(prev => prev.map(w => {
+        if (w.id !== linkedWoId) return w;
+        const nextStart = updates.date ?? w.scheduledDate;
+        const nextEnd = updates.deadline ?? nextStart;
+        return {
+          ...w,
+          scheduledDate: nextStart,
+          targetCompletion: nextEnd
+        };
+      }));
+    }
+
     const updated = existing ? { ...existing, ...updates } : updates;
     const changes = [];
     if (existing) {

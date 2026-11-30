@@ -1583,14 +1583,18 @@ html.high-contrast .calendar-title-text {
 
 .calendar-month-agenda-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 305px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
+.calendar-month-agenda-layout.with-agenda {
+  grid-template-columns: minmax(0, 1fr) 305px;
+}
+
 .calendar-agenda-sidebar {
-  border-left: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   padding: 1rem 1.1rem;
   display: flex;
@@ -1601,13 +1605,19 @@ html.high-contrast .calendar-title-text {
 }
 
 @media (max-width: 1020px) {
-  .calendar-month-agenda-layout {
-    grid-template-columns: 1fr;
+  .calendar-month-agenda-layout,
+  .calendar-month-agenda-layout.with-agenda {
+    display: flex;
+    flex-direction: column;
     overflow: visible;
   }
+  .calendar-month-agenda-layout > .calendar-container-card {
+    flex: 0 0 100%;
+    min-height: 0;
+  }
   .calendar-agenda-sidebar {
-    border-left: none;
-    border-top: 1px solid var(--border-subtle);
+    flex: 0 0 auto;
+    overflow: visible;
   }
 }
 
