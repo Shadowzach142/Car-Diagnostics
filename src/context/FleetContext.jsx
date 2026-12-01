@@ -358,6 +358,7 @@ export const FleetProvider = ({ children }) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     return localStorage.getItem('flt_sidebar_collapsed') === 'true';
   });
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [focusedHealthVehicleId, setFocusedHealthVehicleId] = useState(null);
   const [focusedProfileVehicleId, setFocusedProfileVehicleId] = useState(null);
@@ -395,6 +396,10 @@ export const FleetProvider = ({ children }) => {
       localStorage.setItem('flt_sidebar_collapsed', String(next));
       return next;
     });
+  };
+
+  const toggleMobileSidebar = () => {
+    setMobileSidebarOpen(prev => !prev);
   };
 
   // Modals state
@@ -2402,6 +2407,9 @@ export const FleetProvider = ({ children }) => {
       setActiveTab,
       sidebarCollapsed,
       toggleSidebar,
+      mobileSidebarOpen,
+      setMobileSidebarOpen,
+      toggleMobileSidebar,
       globalSearch,
       setGlobalSearch,
       focusedHealthVehicleId,

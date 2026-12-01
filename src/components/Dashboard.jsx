@@ -208,6 +208,10 @@ export const Dashboard = () => {
 
     // Active maintenance queue (For Maintenance + Under Maintenance together, visible at once)
     const myActiveQueue = [...forMaintOrders, ...underMaintOrders];
+    const mechNameParts = (mechShort || 'Mechanic').trim().split(/\s+/);
+    const mechFirstName = /^(engr|dr|atty|mr|ms|mrs)\.?$/i.test(mechNameParts[0]) && mechNameParts[1]
+      ? `${mechNameParts[0]} ${mechNameParts[1]}`
+      : mechNameParts[0];
 
     // Ongoing health summary across vehicles (prioritize overdue/due-soon diagnostics)
     const healthOverviewVehicles = vehicles
@@ -220,9 +224,11 @@ export const Dashboard = () => {
     return (
       <div className="dashboard-single-screen">
         <div className="dash-actions">
-          <span className="dash-date">{today}</span>
+          <div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>Hello, {mechFirstName}</div>
+            <div className="card-sub">{today}</div>
+          </div>
           <div className="dash-actions-right" style={{ flexWrap: 'wrap' }}>
-            <span className="stat-chip">{mechShort || 'Assigned Mechanic'}</span>
             <button
               type="button"
               className="btn btn-outline btn-sm btn-dash-action"

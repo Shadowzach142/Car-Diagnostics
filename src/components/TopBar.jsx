@@ -15,7 +15,8 @@ import {
   Wrench,
   FileText,
   CalendarDays,
-  CheckCheck
+  CheckCheck,
+  Menu
 } from 'lucide-react';
 
 const PAGE_META = {
@@ -74,7 +75,9 @@ export const TopBar = () => {
     setFocusedMaintenanceIds,
     drivers = [],
     setSelectedDriver,
-    setModalType
+    setModalType,
+    mobileSidebarOpen,
+    toggleMobileSidebar
   } = useFleet();
 
   const [profileOpen, setProfileOpen] = useState(false);
@@ -181,9 +184,28 @@ export const TopBar = () => {
   return (
     <>
     <header className="app-topbar">
-      <div className="topbar-title-block">
-        <h1 className="topbar-page-title">{meta.title}</h1>
-        <p className="topbar-page-subtitle">{meta.subtitle}</p>
+      <div className="topbar-left">
+        <button
+          type="button"
+          className="topbar-icon-btn mobile-menu-toggle"
+          onClick={() => {
+            toggleMobileSidebar();
+            setMobileSearchOpen(false);
+            setNotifOpen(false);
+            setProfileOpen(false);
+          }}
+          aria-label={mobileSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileSidebarOpen}
+          aria-controls="app-sidebar-nav"
+          title="Menu"
+        >
+          {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+
+        <div className="topbar-title-block">
+          <h1 className="topbar-page-title">{meta.title}</h1>
+          <p className="topbar-page-subtitle">{meta.subtitle}</p>
+        </div>
       </div>
 
       <div className="topbar-center">

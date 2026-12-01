@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
 import {
   LayoutDashboard,
@@ -12,7 +12,8 @@ import {
   User,
   Sliders,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  X
 } from 'lucide-react';
 
 const COMPLETED = 'Completed / Released';
@@ -31,6 +32,8 @@ export const Sidebar = () => {
     setActiveTab,
     sidebarCollapsed,
     toggleSidebar,
+    mobileSidebarOpen,
+    setMobileSidebarOpen,
     vehicles = [],
     drivers = [],
     workOrders,
@@ -98,50 +101,81 @@ export const Sidebar = () => {
       ]
     : allNavItems;
 
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen, setMobileSidebarOpen]);
+
   return (
-    <aside
-      className={`app-sidebar ${sidebarCollapsed ? 'collapsed' : ''}`}
-      aria-label="Main navigation"
-    >
-      <div className="sidebar-head">
-        {!sidebarCollapsed && <span className="sidebar-head-label">Menu</span>}
-        <button
-          type="button"
-          className="sidebar-toggle-btn"
-          onClick={toggleSidebar}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!sidebarCollapsed}
-        >
-          {sidebarCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
-        </button>
-      </div>
+    <>
+      <div
+        className={`sidebar-backdrop ${mobileSidebarOpen ? 'open' : ''}`}
+        onClick={() => setMobileSidebarOpen(false)}
+        aria-hidden="true"
+      />
+      <aside
+        id="app-sidebar-nav"
+        className={`app-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileSidebarOpen ? 'mobile-open' : ''}`}
+        aria-label="Main navigation"
+      >
+        <div className="sidebar-head">
+          {(!sidebarCollapsed || mobileSidebarOpen) && <span className="sidebar-head-label">Menu</span>}
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            onClick={toggleSidebar}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!sidebarCollapsed}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+          </button>
+          <button
+            type="button"
+            className="sidebar-toggle-btn sidebar-mobile-close"
+            onClick={() => setMobileSidebarOpen(false)}
+            title="Close menu"
+            aria-label="Close navigation menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
 
-      <nav className="sidebar-nav-list">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          const hasBadge = item.badge > 0;
+        <nav className="sidebar-nav-list">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const hasBadge = item.badge > 0;
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => setActiveTab(item.id)}
-              title={sidebarCollapsed ? item.label : undefined}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <span className="nav-item-icon-wrap">
-                <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
-              </span>
-              <span className="nav-item-label">{item.label}</span>
-              {hasBadge && <span className="nav-item-badge">{item.badge}</span>}
-              {hasBadge && <span className="nav-item-dot" />}
-            </button>
-          );
-        })}
-      </nav>
-    </aside>
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMobileSidebarOpen(false);
+                }}
+                title={sidebarCollapsed ? item.label : undefined}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span className="nav-item-icon-wrap">
+                  <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
+                </span>
+                <span className="nav-item-label">{item.label}</span>
+                {hasBadge && <span className="nav-item-badge">{item.badge}</span>}
+                {hasBadge && <span className="nav-item-dot" />}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+    </>
   );
 };
