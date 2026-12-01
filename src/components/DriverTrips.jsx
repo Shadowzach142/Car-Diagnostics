@@ -56,7 +56,7 @@ export const DriverTrips = () => {
       <div className="page-toolbar">
         <select className="form-select toolbar-select" value={vehicleFilter} onChange={(e) => setVehicleFilter(e.target.value)} aria-label="Filter by vehicle">
           <option value="ALL">All my vehicles</option>
-          {driverVehicles.map(v => <option key={v.id} value={v.code}>{v.code} · {v.plateNo}</option>)}
+          {driverVehicles.map(v => <option key={v.id} value={v.code}>{v.plateNo || v.code} · {v.code}</option>)}
         </select>
 
         <div className="segmented" role="group" aria-label="Report range">
@@ -99,8 +99,8 @@ export const DriverTrips = () => {
                       <span className="cell-sub mono">{t.id}</span>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <div className="cell-strong">{t.vehicleCode}</div>
-                      <span className="cell-sub">{t.plateNo}</span>
+                      <div className="cell-strong">{t.plateNo || t.vehicleCode}</div>
+                      <span className="cell-sub">{t.vehicleCode}</span>
                     </td>
                     <td>
                       <div style={{ fontWeight: 600, fontSize: '0.84rem' }}>{tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}</div>

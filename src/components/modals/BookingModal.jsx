@@ -209,7 +209,7 @@ export const BookingModal = () => {
                   >
                     {vehicles.map((v) => (
                       <option key={v.id} value={v.code}>
-                        {v.code} &bull; {v.plateNo} ({v.makeModel})
+                        {v.plateNo || v.code} &bull; {v.code} ({v.makeModel})
                       </option>
                     ))}
                   </select>

@@ -573,7 +573,7 @@ export const DriverDetailModal = () => {
                           />
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-main)' }}>
-                              {veh.code} <span className="mono" style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.plateNo}</span>
+                              {veh.plateNo || veh.code} <span className="mono" style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.code}</span>
                             </div>
                             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                               {veh.makeModel} &bull; {veh.classification}

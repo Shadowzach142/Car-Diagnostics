@@ -134,7 +134,7 @@ export const VehicleAccessModal = () => {
         <div className="modal-box-header">
           <div className="modal-box-title">
             <Users size={18} color="var(--primary)" />
-            <span>Employees with Access &bull; {selectedVehicle.code}</span>
+            <span>Employees with Access &bull; {selectedVehicle.plateNo || selectedVehicle.code}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             {activeTab === 'authorized' && authorizedDrivers.length > 0 && (
@@ -205,7 +205,7 @@ export const VehicleAccessModal = () => {
             />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-main)' }}>
-                {selectedVehicle.code} <span className="mono" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {selectedVehicle.plateNo}</span>
+                {selectedVehicle.plateNo || selectedVehicle.code} <span className="mono" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {selectedVehicle.code}</span>
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 {selectedVehicle.makeModel} &bull; {branch?.municipality || 'Central HQ'}

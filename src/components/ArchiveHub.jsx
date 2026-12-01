@@ -389,7 +389,7 @@ export const ArchiveHub = () => {
         />
         <div className="vehicle-cell">
           <span className="vehicle-cell-title">
-            {vehicleCode} {plateNo ? `• ${plateNo}` : ''}
+            {plateNo || vehicleCode} {plateNo && vehicleCode ? `• ${vehicleCode}` : ''}
           </span>
           <span className="vehicle-cell-sub">{branch}</span>
         </div>
@@ -476,7 +476,7 @@ export const ArchiveHub = () => {
           <option value="ALL">All vehicles</option>
           {vehicles.map((v) => (
             <option key={v.id} value={v.code}>
-              {v.code} &bull; {v.plateNo}
+              {v.plateNo || v.code} &bull; {v.code}
             </option>
           ))}
         </select>
@@ -659,7 +659,7 @@ export const ArchiveHub = () => {
                               textOverflow: 'ellipsis'
                             }}
                           >
-                            <strong style={{ color: 'var(--text-main)' }}>{item.vehicleCode}</strong>:{' '}
+                            <strong style={{ color: 'var(--text-main)' }}>{item.plateNo || item.vehicleCode}</strong>:{' '}
                             {item.title}
                           </div>
                         ))}
@@ -986,7 +986,7 @@ export const ArchiveHub = () => {
                 <div>
                   <span className="detail-label">Vehicle</span>
                   <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
-                    {activeReportModal.vehicleCode} &bull; {activeReportModal.plateNo}
+                    {activeReportModal.plateNo || activeReportModal.vehicleCode} &bull; {activeReportModal.vehicleCode}
                   </div>
                 </div>
                 <div>

@@ -214,7 +214,7 @@ export const BookingDetailModal = () => {
                       >
                         {vehicles.map(v => (
                           <option key={v.id} value={v.code}>
-                            {v.code} &bull; {v.plateNo} ({v.makeModel})
+                            {v.plateNo || v.code} &bull; {v.code} ({v.makeModel})
                           </option>
                         ))}
                       </select>
@@ -417,7 +417,7 @@ export const BookingDetailModal = () => {
                   <h3 style={{ fontSize: '1.12rem', fontWeight: 800, margin: 0 }}>{selectedBooking.title}</h3>
                   {!isNote && (
                     <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      {selectedBooking.vehicleCode} {vehicle?.plateNo ? `· ${vehicle.plateNo}` : ''}
+                      {vehicle?.plateNo || selectedBooking.plateNo || selectedBooking.vehicleCode} {selectedBooking.vehicleCode && selectedBooking.vehicleCode !== (vehicle?.plateNo || selectedBooking.plateNo) ? `· ${selectedBooking.vehicleCode}` : ''}
                       {vehicle?.makeModel ? ` · ${vehicle.makeModel}` : ''}
                     </div>
                   )}

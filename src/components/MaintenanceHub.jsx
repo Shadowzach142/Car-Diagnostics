@@ -494,7 +494,7 @@ export const MaintenanceHub = () => {
                 padding: '2px 8px'
               }}
             >
-              {wo.vehicleCode}
+              {wo.plateNo || v?.plateNo || wo.vehicleCode}
             </span>
           </div>
           <span
@@ -510,7 +510,7 @@ export const MaintenanceHub = () => {
               flexShrink: 0
             }}
           >
-            {wo.plateNo || v?.plateNo || '—'}
+            {wo.vehicleCode}
           </span>
         </div>
 
@@ -884,10 +884,10 @@ export const MaintenanceHub = () => {
                     border: '1px solid var(--border-light)',
                     color: 'var(--text-main)'
                   }}>
-                    {activeWO.vehicleCode}
+                    {activeWO.plateNo || (vehicles.find(veh => veh.code === activeWO.vehicleCode)?.plateNo) || activeWO.vehicleCode}
                   </span>
                   <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>
-                    {activeWO.id}
+                    {activeWO.vehicleCode} &bull; {activeWO.id}
                   </span>
                 </div>
                 <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: 'var(--text-main)' }}>
@@ -917,7 +917,7 @@ export const MaintenanceHub = () => {
                   className="btn btn-sm btn-outline"
                   onClick={(e) => handleOpenVehicleProfile(e, activeWO.vehicleCode)}
                 >
-                  <Eye size={14} /> View Car Profile ({activeWO.vehicleCode})
+                  <Eye size={14} /> View Car Profile ({activeWO.plateNo || activeWO.vehicleCode})
                 </button>
 
                 {isMechanic && activeWO.currentStage === FOR_MAINTENANCE_STAGE && (
@@ -1255,7 +1255,7 @@ export const MaintenanceHub = () => {
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Archive size={18} />
-                <span>Send to Reports &bull; {reportModalWO.vehicleCode}</span>
+                <span>Send to Reports &bull; {reportModalWO.plateNo || reportModalWO.vehicleCode}</span>
               </div>
               <button
                 type="button"
@@ -1465,7 +1465,7 @@ export const MaintenanceHub = () => {
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Trash2 size={18} color="#DC2626" />
-                <span>Delete Work Order &bull; {deleteConfirmWO.vehicleCode}</span>
+                <span>Delete Work Order &bull; {deleteConfirmWO.plateNo || deleteConfirmWO.vehicleCode}</span>
               </div>
               <button
                 type="button"
@@ -1479,7 +1479,7 @@ export const MaintenanceHub = () => {
 
             <div className="modal-box-body">
               <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.88rem', color: 'var(--text-main)', lineHeight: 1.5 }}>
-                Remove <strong>{deleteConfirmWO.vehicleCode}</strong> ({deleteConfirmWO.type}) from Maintenance?
+                Remove <strong>{deleteConfirmWO.plateNo || deleteConfirmWO.vehicleCode}</strong> ({deleteConfirmWO.vehicleCode} &bull; {deleteConfirmWO.type}) from Maintenance?
               </p>
               <div style={{
                 background: 'var(--bg-surface-subtle)',

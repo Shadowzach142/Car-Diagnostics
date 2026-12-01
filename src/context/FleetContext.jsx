@@ -511,7 +511,7 @@ export const FleetProvider = ({ children }) => {
             id: `NOTIF-DOC-${v.id}-${docKey}-${expiryStr}`,
             type: 'DOCUMENT_EXPIRY',
             severity: 'CRITICAL',
-            title: `${v.code} · ${docLabel} Expired`,
+            title: `${v.plateNo || v.code} · ${docLabel} Expired`,
             message: `Expired ${Math.abs(diffDays)}d ago (${expiryStr}). Update renewal in Car Profiling.`,
             targetTab: 'profiling',
             targetEntityType: 'VEHICLE',
@@ -525,7 +525,7 @@ export const FleetProvider = ({ children }) => {
             id: `NOTIF-DOC-${v.id}-${docKey}-${expiryStr}`,
             type: 'DOCUMENT_EXPIRY',
             severity: 'WARNING',
-            title: `${v.code} · ${docLabel} Expiring Soon`,
+            title: `${v.plateNo || v.code} · ${docLabel} Expiring Soon`,
             message: `Expires in ${diffDays}d (${expiryStr}). Schedule renewal in Car Profiling.`,
             targetTab: 'profiling',
             targetEntityType: 'VEHICLE',
@@ -574,7 +574,7 @@ export const FleetProvider = ({ children }) => {
             id: `NOTIF-HEALTH-${v.id}-${diag.id || diag.type || diag.label}-${isOverdue ? 'OVERDUE' : 'SOON'}`,
             type: 'HEALTH_ALERT',
             severity: isOverdue ? 'CRITICAL' : 'WARNING',
-            title: `${v.code} · ${diag.type || diag.label || 'Diagnostic'}`,
+            title: `${v.plateNo || v.code} · ${diag.type || diag.label || 'Diagnostic'}`,
             message: `${isOverdue ? 'Service overdue' : 'Service due soon'}: ${partsMsg.join(' · ')}.`,
             targetTab: 'health',
             targetEntityType: 'VEHICLE',
@@ -592,11 +592,12 @@ export const FleetProvider = ({ children }) => {
       .filter(wo => wo.status !== 'Completed / Released')
       .forEach(wo => {
         const mechShort = (wo.assignedMechanic || '').split(' (')[0].trim();
+        const woVeh = vehicles.find(veh => veh.code === wo.vehicleCode);
         liveItems.push({
           id: `NOTIF-WO-${wo.id}-${wo.currentStage || 'OPEN'}`,
           type: 'MAINTENANCE',
           severity: wo.priority === 'EMERGENCY' || wo.priority === 'HIGH' ? 'CRITICAL' : 'INFO',
-          title: `${wo.vehicleCode} · ${wo.currentStage || 'In Maintenance'}`,
+          title: `${wo.plateNo || woVeh?.plateNo || wo.vehicleCode} · ${wo.currentStage || 'In Maintenance'}`,
           message: `${wo.type}${mechShort ? ` · Assigned to ${mechShort}` : ''}`,
           targetTab: 'maintenance',
           targetEntityType: 'WORK_ORDER',

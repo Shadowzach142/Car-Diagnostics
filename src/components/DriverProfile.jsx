@@ -125,8 +125,8 @@ export const DriverProfile = () => {
               <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.45rem 0.7rem', border: '1px solid var(--border-light)', borderRadius: 10, background: 'var(--bg-surface-subtle)' }}>
                 <img src={getVehicleImage(v)} alt="" style={{ width: 40, height: 30, objectFit: 'cover', borderRadius: 5 }} />
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{v.code}</div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{v.plateNo}</div>
+                  <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{v.plateNo || v.code}</div>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{v.code}</div>
                 </div>
               </div>
             ))}

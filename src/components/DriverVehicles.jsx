@@ -60,7 +60,7 @@ export const DriverVehicles = () => {
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'flex-start' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontWeight: 800, fontSize: '0.98rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {v.code} <span className="mono" style={{ fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.8rem' }}>· {v.plateNo}</span>
+                        {v.plateNo || v.code} <span className="mono" style={{ fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.8rem' }}>· {v.code}</span>
                       </div>
                       <div
                         title={`${v.makeModel} · ${v.year}`}

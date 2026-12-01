@@ -294,11 +294,11 @@ export const VehicleProfiling = () => {
                   }}
                 >
                   <div>
-                    {/* Top Row: Thumbnail + Code/Year + Model + Plate Pill */}
+                    {/* Top Row: Thumbnail + Plate/Year + Model + Code Pill */}
                     <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', marginBottom: '0.95rem' }}>
                       <img
                         src={img}
-                        alt={v.code}
+                        alt={v.plateNo || v.code}
                         style={{
                           width: '58px',
                           height: '58px',
@@ -312,7 +312,7 @@ export const VehicleProfiling = () => {
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <strong style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                            {v.code}
+                            {v.plateNo || v.code}
                           </strong>
                           <span
                             style={{
@@ -355,7 +355,7 @@ export const VehicleProfiling = () => {
                             padding: '1px 7px'
                           }}
                         >
-                          {v.plateNo}
+                          {v.code}
                         </span>
                       </div>
                     </div>
@@ -639,7 +639,7 @@ export const VehicleProfiling = () => {
                             />
                             <div>
                               <div className="cell-primary">
-                                {v.code} <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>&bull; {v.plateNo}</span>
+                                {v.plateNo} <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>&bull; {v.code}</span>
                               </div>
                               <div className="cell-sub">{v.makeModel} ({v.year})</div>
                             </div>

@@ -73,7 +73,7 @@ export const ReassignModal = () => {
 
             <div style={{ background: 'var(--bg-surface-subtle)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)', marginBottom: '1.25rem' }}>
               <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>Vehicle Selected:</div>
-              <strong style={{ fontSize: '1.1rem', color: 'var(--text-main)' }}>{selectedVehicle.code} [{selectedVehicle.plateNo}]</strong>
+              <strong style={{ fontSize: '1.1rem', color: 'var(--text-main)' }}>{selectedVehicle.plateNo || selectedVehicle.code} [{selectedVehicle.code}]</strong>
               <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{selectedVehicle.makeModel} ({selectedVehicle.classification})</div>
             </div>
 

@@ -490,8 +490,8 @@ export const MechanicProfile = () => {
 
                 <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                   <div className="alert-top">
-                    <strong>{wo.vehicleCode}</strong>
-                    <span className="muted">&bull; {wo.plateNo || v?.plateNo || '—'}</span>
+                    <strong>{wo.plateNo || v?.plateNo || '—'}</strong>
+                    <span className="muted">&bull; {wo.vehicleCode}</span>
                     {branch && <span className="badge badge-muted">{branch.name}</span>}
                   </div>
                   <div className="alert-sub">
@@ -553,8 +553,8 @@ export const MechanicProfile = () => {
 
                   <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                     <div className="alert-top">
-                      <strong>{v.code}</strong>
-                      <span className="muted">&bull; {v.plateNo}</span>
+                      <strong>{v.plateNo || v.code}</strong>
+                      <span className="muted">&bull; {v.code}</span>
                       {branch && <span className="badge badge-muted">{branch.name}</span>}
                     </div>
                     <div className="alert-sub">
@@ -592,8 +592,8 @@ export const MechanicProfile = () => {
               <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '12px' }}>
                 <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                   <div className="alert-top">
-                    <strong>{r.vehicleCode}</strong>
-                    <span className="muted">&bull; {r.plateNo}</span>
+                    <strong>{r.plateNo || r.vehicleCode}</strong>
+                    <span className="muted">&bull; {r.vehicleCode}</span>
                     <span className="badge badge-muted mono">{r.voucherNo}</span>
                   </div>
                   <div className="alert-sub">
@@ -716,8 +716,8 @@ export const MechanicProfile = () => {
                       <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '12px' }}>
                         <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                           <div className="alert-top">
-                            <strong>{r.vehicleCode}</strong>
-                            <span className="muted">&bull; {r.plateNo}</span>
+                            <strong>{r.plateNo || r.vehicleCode}</strong>
+                            <span className="muted">&bull; {r.vehicleCode}</span>
                             <span className="badge badge-muted mono">{r.voucherNo}</span>
                           </div>
                           <div className="alert-sub">
@@ -750,8 +750,8 @@ export const MechanicProfile = () => {
                         <div key={wo.id} className="alert-row" style={{ gap: '12px' }}>
                           <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                             <div className="alert-top">
-                              <strong>{wo.vehicleCode}</strong>
-                              <span className="muted">&bull; {wo.plateNo || '—'}</span>
+                              <strong>{wo.plateNo || '—'}</strong>
+                              <span className="muted">&bull; {wo.vehicleCode}</span>
                               <span className="badge badge-muted mono">{wo.id}</span>
                             </div>
                             <div className="alert-sub">

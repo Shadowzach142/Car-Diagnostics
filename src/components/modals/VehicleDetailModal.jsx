@@ -668,7 +668,7 @@ export const VehicleDetailModal = () => {
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
                       <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-main)' }}>
-                        {vehicle.code}
+                        {vehicle.plateNo || vehicle.code}
                       </h2>
                       <span
                         style={{
@@ -688,21 +688,11 @@ export const VehicleDetailModal = () => {
                       {vehicle.makeModel} ({vehicle.year})
                     </div>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                      Plate: <strong className="mono" style={{ color: 'var(--text-secondary)' }}>{vehicle.plateNo}</strong>
+                      Vehicle Code: <strong className="mono" style={{ color: 'var(--text-secondary)' }}>{vehicle.code}</strong>
                     </div>
                   </>
                 ) : (
                   <div className="responsive-grid-2" style={{ gap: '0.45rem', maxWidth: '460px' }}>
-                    <div>
-                      <span style={{ ...labelStyle, fontSize: '0.58rem', display: 'block', marginBottom: '2px' }}>Vehicle Code / Name</span>
-                      <input
-                        type="text"
-                        className="form-input mono"
-                        style={{ fontSize: '0.82rem', padding: '0.26rem 0.5rem', minHeight: '32px' }}
-                        value={formState.code || ''}
-                        onChange={(e) => handleFieldChange('code', e.target.value)}
-                      />
-                    </div>
                     <div>
                       <span style={{ ...labelStyle, fontSize: '0.58rem', display: 'block', marginBottom: '2px' }}>Plate Number</span>
                       <input
@@ -711,6 +701,16 @@ export const VehicleDetailModal = () => {
                         style={{ fontSize: '0.82rem', padding: '0.26rem 0.5rem', minHeight: '32px' }}
                         value={formState.plateNo || ''}
                         onChange={(e) => handleFieldChange('plateNo', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <span style={{ ...labelStyle, fontSize: '0.58rem', display: 'block', marginBottom: '2px' }}>Vehicle Code / Name</span>
+                      <input
+                        type="text"
+                        className="form-input mono"
+                        style={{ fontSize: '0.82rem', padding: '0.26rem 0.5rem', minHeight: '32px' }}
+                        value={formState.code || ''}
+                        onChange={(e) => handleFieldChange('code', e.target.value)}
                       />
                     </div>
                     <div style={{ gridColumn: '1 / -1' }}>

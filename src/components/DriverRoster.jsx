@@ -643,8 +643,9 @@ export const DriverRoster = () => {
                                       borderRadius: '999px',
                                       padding: '2px 8px'
                                     }}
+                                    title={`${v.code} · ${v.makeModel}`}
                                   >
-                                    {v.code}
+                                    {v.plateNo || v.code}
                                   </span>
                                 ))}
                                 {clearedVehicles.length > 2 && (

@@ -586,7 +586,7 @@ export const OngoingHealth = () => {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                           <strong style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                            {v.code}
+                            {v.plateNo || v.code}
                           </strong>
                           <span
                             style={{
@@ -645,7 +645,7 @@ export const OngoingHealth = () => {
                             flexShrink: 0
                           }}
                         >
-                          {v.plateNo}
+                          {v.code}
                         </span>
                         <span
                           style={{
@@ -818,7 +818,7 @@ export const OngoingHealth = () => {
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Sliders size={18} color="var(--primary)" />
-                <span>Vehicle Health &amp; Intervals &bull; {diagModalVehicle.code}</span>
+                <span>Vehicle Health &amp; Intervals &bull; {diagModalVehicle.plateNo || diagModalVehicle.code} {diagModalVehicle.plateNo ? `(${diagModalVehicle.code})` : ''}</span>
               </div>
               <button
                 type="button"
@@ -1183,7 +1183,7 @@ export const OngoingHealth = () => {
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Wrench size={18} color="var(--primary)" />
-                <span>Send to Maintenance &bull; {maintModalVehicle.code}</span>
+                <span>Send to Maintenance &bull; {maintModalVehicle.plateNo || maintModalVehicle.code} {maintModalVehicle.plateNo ? `(${maintModalVehicle.code})` : ''}</span>
               </div>
               <button
                 type="button"
@@ -2139,7 +2139,7 @@ export const OngoingHealth = () => {
                           />
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>
-                              {v.code} <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>&bull; {v.plateNo}</span>
+                              {v.plateNo} <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>&bull; {v.code}</span>
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.3 }}>
                               {v.makeModel} &bull; {branchName(v.branchId)}

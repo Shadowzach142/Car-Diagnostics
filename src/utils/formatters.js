@@ -102,7 +102,7 @@ export const parseVehicleAlert = (v) => {
 export const peso = (n) => `₱${(Number(n) || 0).toLocaleString()}`;
 
 /**
- * Concise vehicle option label: "FLT-BT-01 · NDI-4092 (Isuzu 16m Boom)"
+ * Concise vehicle option label: "NDI-4092 · FLT-BT-01 (Isuzu 16m Boom)"
  * Strips verbose engine/chassis specs and redundant [ACTIVE] tags to prevent bloat.
  */
 export const formatVehicleShort = (v) => {
@@ -125,7 +125,9 @@ export const formatVehicleShort = (v) => {
     ? ` · ${v.status === 'IN-SHOP' ? 'In-Shop' : 'Offline'}`
     : '';
 
-  return `${v.code} · ${v.plateNo} (${shortModel})${statusNote}`;
+  const mainId = v.plateNo || v.code;
+  const subId = v.plateNo && v.code ? ` · ${v.code}` : '';
+  return `${mainId}${subId} (${shortModel})${statusNote}`;
 };
 
 /**

@@ -344,18 +344,6 @@ export const AddVehicleModal = () => {
             {/* Core Specs Grid */}
             <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
               <div className="form-group">
-                <label className="form-label">Fleet Code: *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. FLT-PU-07"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="form-group">
                 <label className="form-label">Plate Number: *</label>
                 <input
                   type="text"
@@ -363,6 +351,18 @@ export const AddVehicleModal = () => {
                   placeholder="e.g. NDI-7788"
                   value={plateNo}
                   onChange={(e) => setPlateNo(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Fleet Code: *</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. FLT-PU-07"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
                   required
                 />
               </div>

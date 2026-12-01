@@ -407,7 +407,7 @@ When the company instructs the team to integrate with **Express.js + Microsoft S
 
 ### Simplified Card & Tabbed Profile Pattern
 - **Scannable Card Summary (`VehicleProfiling.jsx`)**:
-  - Cards display thumbnail, `Code` + `Year` pill, `Make/Model`, `Plate` pill, overlapping circular `AUTHORIZED` avatar chips (clickable to manage access), `STATION` & `SPEC / TYPE` rows, `INSURANCE` & `LTO REG` status pills (`VALID`, `EXPIRING SOON`, `EXPIRED`), and footer actions (`View Profile` & `Car Health`).
+  - Cards display thumbnail, `Plate` (main vehicle identifier) + `Year` pill, `Make/Model`, `Code` pill (swapped with plate position), overlapping circular `AUTHORIZED` avatar chips (clickable to manage access), `STATION` & `SPEC / TYPE` rows, `INSURANCE` & `LTO REG` status pills (`VALID`, `EXPIRING SOON`, `EXPIRED`), and footer actions (`View Profile` & `Car Health`).
 - **4-Tab Vehicle Profile Modal (`VehicleDetailModal.jsx`)**:
   1. **`Overview & Specs`**: Live status & usage (`Current Status`, `Odometer`, `Engine / PTO Hours`, `Fuel / Power`), technical/utility specifications, and insurance/registration validity summary.
   2. **`Driver History`**: Currently authorized personnel (with `+ Manage Access` and `Revoke`) plus a chronological log of past assigned drivers and trip dispatches.

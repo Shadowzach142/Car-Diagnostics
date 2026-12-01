@@ -85,8 +85,8 @@ export const ReceiptVoucherModal = () => {
                 <p><strong>Service Facility:</strong> {activeReceipt.facility}</p>
               </div>
               <div>
-                <p><strong>Vehicle Asset:</strong> {activeReceipt.vehicleCode}</p>
                 <p><strong>LTO Plate Number:</strong> {activeReceipt.plateNo}</p>
+                <p><strong>Vehicle Asset:</strong> {activeReceipt.vehicleCode}</p>
                 <p><strong>Vehicle Model:</strong> {activeReceipt.model}</p>
                 <p><strong>Classification:</strong> {activeReceipt.serviceType}</p>
               </div>

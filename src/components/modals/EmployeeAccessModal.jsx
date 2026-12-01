@@ -410,7 +410,7 @@ export const EmployeeAccessModal = () => {
                           />
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: 1.2 }}>
-                              {veh.code} <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.plateNo}</span>
+                              {veh.plateNo || veh.code} <span className="mono" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.code}</span>
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.35 }}>
                               {veh.makeModel} &bull; {veh.classification} &bull; {vehBranch?.municipality || 'District'}
@@ -555,7 +555,7 @@ export const EmployeeAccessModal = () => {
                           />
                           <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: 1.2 }}>
-                              {veh.code} <span className="mono" style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.plateNo}</span>
+                              {veh.plateNo || veh.code} <span className="mono" style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--text-tertiary)' }}>&bull; {veh.code}</span>
                             </div>
                             <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.35 }}>
                               {veh.makeModel} &bull; {veh.classification} &bull; {vehBranch?.municipality || 'District'}

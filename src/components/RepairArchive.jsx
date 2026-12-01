@@ -194,7 +194,7 @@ export const RepairArchive = () => {
                       />
                       <div className="vehicle-cell">
                         <span className="vehicle-cell-title">
-                          {r.vehicleCode} &bull; {r.plateNo}
+                          {r.plateNo || r.vehicleCode} &bull; {r.vehicleCode}
                         </span>
                         <span className="vehicle-cell-sub">
                           {truncateWords(r.model, 4)} &bull; {r.branch}
@@ -292,7 +292,7 @@ export const RepairArchive = () => {
           <option value="ALL">All vehicles</option>
           {vehicles.map((v) => (
             <option key={v.id} value={v.code}>
-              {v.code} &bull; {v.plateNo}
+              {v.plateNo || v.code} &bull; {v.code}
             </option>
           ))}
         </select>
@@ -404,7 +404,7 @@ export const RepairArchive = () => {
                 <div style={{ background: 'var(--bg-surface-subtle)', border: '1px solid var(--border-light)', borderRadius: '6px', padding: '0.65rem 0.8rem' }}>
                   <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>VEHICLE</div>
                   <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-main)' }}>
-                    {activeReport.vehicleCode} &bull; {activeReport.plateNo}
+                    {activeReport.plateNo || activeReport.vehicleCode} &bull; {activeReport.vehicleCode}
                   </div>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{activeReport.model}</div>
                 </div>

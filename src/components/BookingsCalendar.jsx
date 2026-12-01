@@ -221,6 +221,7 @@ export const BookingsCalendar = () => {
           id: `INS-EXP-${v.id}`,
           vehicleId: v.id,
           vehicleCode: v.code,
+          plateNo: v.plateNo,
           driver: v.assignedDriver || 'Motorpool Custodian',
           avatar: photo,
           type: 'COMPLIANCE',
@@ -247,6 +248,7 @@ export const BookingsCalendar = () => {
           id: `INS-ACQ-${v.id}`,
           vehicleId: v.id,
           vehicleCode: v.code,
+          plateNo: v.plateNo,
           driver: v.assignedDriver || 'Motorpool Custodian',
           avatar: photo,
           type: 'COMPLIANCE',
@@ -273,6 +275,7 @@ export const BookingsCalendar = () => {
           id: `REG-EXP-${v.id}`,
           vehicleId: v.id,
           vehicleCode: v.code,
+          plateNo: v.plateNo,
           driver: v.assignedDriver || 'Motorpool Custodian',
           avatar: photo,
           type: 'COMPLIANCE',
@@ -299,6 +302,7 @@ export const BookingsCalendar = () => {
           id: `REG-ACQ-${v.id}`,
           vehicleId: v.id,
           vehicleCode: v.code,
+          plateNo: v.plateNo,
           driver: v.assignedDriver || 'Motorpool Custodian',
           avatar: photo,
           type: 'COMPLIANCE',
@@ -450,6 +454,12 @@ export const BookingsCalendar = () => {
     return formatDateStr(d);
   };
 
+  const getBookingDisplayId = (b) => {
+    if (!b) return '';
+    const v = (vehicles || []).find(item => item.code === b.vehicleCode || item.id === b.vehicleId);
+    return v?.plateNo || b.plateNo || b.vehicleCode;
+  };
+
   // Drag and Drop drop handler to reschedule (also updates vehicle insurance/registration date if dragged!)
   const handleDropSlot = (targetDateStr, targetHourVal = null, fallbackId = null) => {
     setDragOverSlot(null);
@@ -478,7 +488,7 @@ export const BookingsCalendar = () => {
         updateVehicle(b.vehicleId, { registrationAcquiredDate: targetDateStr });
       }
       setSelectedDateStr(targetDateStr);
-      setRescheduleNotice(`Updated ${b.vehicleCode} (${b.category}) date to ${targetDateStr}`);
+      setRescheduleNotice(`Updated ${getBookingDisplayId(b)} (${b.category}) date to ${targetDateStr}`);
       setTimeout(() => setRescheduleNotice(null), 4500);
       setDraggedBookingId(null);
       return;
@@ -530,7 +540,7 @@ export const BookingsCalendar = () => {
     const hourLabel = targetHourVal !== null && targetHourVal !== undefined
       ? ` at ${HOURS.find(h => h.val === targetHourVal)?.label || `${targetHourVal}:00`}`
       : '';
-    setRescheduleNotice(`Rescheduled ${b.vehicleCode} (${b.title}) to ${rangeLabel}${hourLabel}`);
+    setRescheduleNotice(`Rescheduled ${getBookingDisplayId(b)} (${b.title}) to ${rangeLabel}${hourLabel}`);
     setTimeout(() => {
       setRescheduleNotice(null);
     }, 4500);
@@ -784,7 +794,7 @@ export const BookingsCalendar = () => {
                             setDragOverSlot(null);
                           }}
                           onClick={() => handleBookingClick(b)}
-                          title={`Drag to reschedule · ${b.vehicleCode} · ${b.title} (${b.date} → Due ${endStr})`}
+                          title={`Drag to reschedule · ${getBookingDisplayId(b)} · ${b.title} (${b.date} → Due ${endStr})`}
                           style={{
                             gridColumn: `${startIdx + 1} / span ${spanCols}`,
                             display: 'flex',
@@ -812,7 +822,7 @@ export const BookingsCalendar = () => {
                               />
                             )}
                             <span style={{ fontWeight: 800, fontSize: '0.76rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              {continuesLeft ? '← ' : ''}{b.vehicleCode} · {b.title}
+                              {continuesLeft ? '← ' : ''}{v?.plateNo || b.plateNo || b.vehicleCode} · {b.title}
                             </span>
                             <span style={{ fontSize: '0.72rem', fontWeight: 600, opacity: 0.85, whiteSpace: 'nowrap' }}>
                               ({(b.driver || '').split(' (')[0]})
@@ -937,7 +947,7 @@ export const BookingsCalendar = () => {
                                     />
                                     <div className="booking-card-info">
                                       <div className="booking-card-title">
-                                        {b.vehicleCode} {isCompliance ? `• ${isReg ? 'LTO Reg' : 'Insurance'}` : `• ${b.driver}`}
+                                        {v?.plateNo || b.plateNo || b.vehicleCode} {isCompliance ? `• ${isReg ? 'LTO Reg' : 'Insurance'}` : `• ${b.driver}`}{b.vehicleCode && b.vehicleCode !== (v?.plateNo || b.plateNo) ? ` · ${b.vehicleCode}` : ''}
                                       </div>
                                       <div className="booking-card-subtitle">{b.title}</div>
                                     </div>
@@ -1182,8 +1192,8 @@ export const BookingsCalendar = () => {
                                       }}
                                       title={
                                         isMultiDay
-                                          ? `${b.vehicleCode} · ${b.title} (${b.date} → Due ${endStr})`
-                                          : `${b.vehicleCode} · ${b.title}`
+                                          ? `${getBookingDisplayId(b)} · ${b.title} (${b.date} → Due ${endStr})`
+                                          : `${getBookingDisplayId(b)} · ${b.title}`
                                       }
                                     >
                                       <span
@@ -1199,7 +1209,10 @@ export const BookingsCalendar = () => {
                                         }
                                       />
                                       <span className="chip-text" style={{ flex: 1, minWidth: 0 }}>
-                                        {b.vehicleCode && b.vehicleCode !== 'NOTE' ? `${b.vehicleCode}: ` : ''}{b.title}
+                                        {(() => {
+                                          const displayId = getBookingDisplayId(b);
+                                          return displayId && displayId !== 'NOTE' ? `${displayId}: ` : '';
+                                        })()}{b.title}
                                       </span>
                                       {isMultiDay && (
                                         <span style={{ fontSize: '0.62rem', fontWeight: 700, opacity: 0.85, flexShrink: 0, marginLeft: '2px' }}>
@@ -1274,7 +1287,7 @@ export const BookingsCalendar = () => {
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                             <strong style={{ fontSize: '0.84rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)' }}>
-                              {b.vehicleCode} · {b.title}
+                              {getBookingDisplayId(b)} · {b.title}
                             </strong>
                             <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                           </div>
@@ -1340,7 +1353,7 @@ export const BookingsCalendar = () => {
                             }}
                           >
                             <span style={{ fontSize: '0.78rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                              <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {b.vehicleCode} ({b.category || b.type})
+                              <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {getBookingDisplayId(b)} ({b.category || b.type})
                             </span>
                             <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                           </button>
@@ -1458,7 +1471,10 @@ export const BookingsCalendar = () => {
                                 <img src={photo} alt={b.vehicleCode} className="day-card-photo" />
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
-                                    <span style={{ fontWeight: 800, fontSize: '0.92rem' }}>{b.vehicleCode}</span>
+                                    <span style={{ fontWeight: 800, fontSize: '0.92rem' }}>{v?.plateNo || b.plateNo || b.vehicleCode}</span>
+                                    {b.vehicleCode && b.vehicleCode !== (v?.plateNo || b.plateNo) && (
+                                      <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>· {b.vehicleCode}</span>
+                                    )}
                                     <span
                                       className={`badge ${isMaint ? 'badge-warning' : isCompliance ? 'badge-neutral' : 'badge-success'}`}
                                     >

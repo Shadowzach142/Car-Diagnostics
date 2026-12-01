@@ -80,7 +80,7 @@ export const DriverDashboard = () => {
         </div>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {lastTrip && lastTripVehicle && (
-            <button type="button" className="btn btn-outline" onClick={repeatLast} title={`${lastTrip.vehicleCode} · ${tripRouteLabel(lastTrip)}`}>
+            <button type="button" className="btn btn-outline" onClick={repeatLast} title={`${lastTrip.plateNo || lastTrip.vehicleCode} · ${tripRouteLabel(lastTrip)}`}>
               <Repeat size={15} /> Repeat last trip
             </button>
           )}
@@ -154,7 +154,7 @@ export const DriverDashboard = () => {
                 <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.5rem 0.6rem', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-surface-subtle)' }}>
                   <img src={getVehicleImage(v)} alt="" style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-subtle)', flexShrink: 0 }} />
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>{v.code} · {v.plateNo}</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>{v.plateNo || v.code} · {v.code}</div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {a.detail} · {(v.odometerKm || 0).toLocaleString()} km
                     </div>
@@ -197,7 +197,7 @@ export const DriverDashboard = () => {
                       {tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}
                     </div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                      {formatDate(t.date)} · {t.vehicleCode}{t.notes ? ` · ${t.notes}` : ''}
+                      {formatDate(t.date)} · {t.plateNo || t.vehicleCode}{t.notes ? ` · ${t.notes}` : ''}
                     </div>
                   </div>
                   <div style={{ fontWeight: 800, fontSize: '0.88rem', whiteSpace: 'nowrap' }}>{Number(t.distanceKm).toLocaleString()} km</div>
@@ -225,7 +225,9 @@ export const DriverDashboard = () => {
               {upcoming.map(b => (
                 <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '0.5rem 0.2rem', borderBottom: '1px solid var(--border-subtle)' }}>
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.83rem', color: 'var(--text-main)' }}>{b.vehicleCode} · {b.title}</div>
+                    <div style={{ fontWeight: 700, fontSize: '0.83rem', color: 'var(--text-main)' }}>
+                      {(driverVehicles.find(veh => veh.code === b.vehicleCode)?.plateNo || b.plateNo || b.vehicleCode)} · {b.title}
+                    </div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                       {formatDate(b.date)}{b.deadline && b.deadline !== b.date ? ` → ${formatDate(b.deadline)}` : ''} · {b.startTime}–{b.endTime}
                     </div>

@@ -61,7 +61,7 @@ export const CompleteWorkOrderModal = () => {
             <div style={{ background: 'var(--bg-surface-subtle)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-light)', marginBottom: '1.25rem' }}>
               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>OUTSIDE SERVICE REFERENCE:</div>
               <strong style={{ fontSize: '1.05rem', color: 'var(--text-main)', display: 'block', marginTop: '2px' }}>
-                {activeWoToComplete.id} &bull; {activeWoToComplete.vehicleCode} {activeWoToComplete.plateNo ? `(${activeWoToComplete.plateNo})` : ''}
+                {activeWoToComplete.id} &bull; {activeWoToComplete.plateNo || activeWoToComplete.vehicleCode} {activeWoToComplete.plateNo ? `(${activeWoToComplete.vehicleCode})` : ''}
               </strong>
               <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '2px' }}>{activeWoToComplete.type}</div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-tertiary)', marginTop: '4px' }}>

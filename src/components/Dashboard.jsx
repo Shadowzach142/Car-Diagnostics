@@ -369,8 +369,8 @@ export const Dashboard = () => {
 
                       <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                         <div className="alert-top">
-                          <strong>{wo.vehicleCode}</strong>
-                          <span className="muted">· {wo.plateNo || v?.plateNo || '—'}</span>
+                          <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
+                          <span className="muted">· {wo.vehicleCode}</span>
                           <span className={`badge ${isForMaint ? 'badge-warning' : 'badge-muted'}`}>
                             {isForMaint ? 'For Maintenance' : 'Under Maintenance'}
                           </span>
@@ -437,11 +437,15 @@ export const Dashboard = () => {
               ) : (
                 myUpcomingBookings.slice(0, 5).map(b => {
                   const endStr = b.deadline && b.deadline > b.date ? b.deadline : null;
+                  const v = vehicles.find(veh => veh.code === b.vehicleCode);
+                  const mainId = v?.plateNo || b.plateNo || b.vehicleCode;
+                  const subId = b.vehicleCode && b.vehicleCode !== mainId ? ` · ${b.vehicleCode}` : '';
                   return (
                     <div key={b.id} className="alert-row" style={{ gap: '10px' }}>
                       <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                         <div className="alert-top">
-                          <strong>{b.vehicleCode}</strong>
+                          <strong>{mainId}</strong>
+                          {subId && <span className="muted">{subId}</span>}
                           <span className="badge badge-muted mono">
                             {endStr ? `${b.date} → ${endStr}` : b.date}
                           </span>
@@ -501,8 +505,8 @@ export const Dashboard = () => {
                     </div>
                     <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                       <div className="alert-top">
-                        <strong>{v.code}</strong>
-                        <span className="muted">· {(v.odometerKm || 0).toLocaleString()} km</span>
+                        <strong>{v.plateNo || v.code}</strong>
+                        <span className="muted">· {v.code} · {(v.odometerKm || 0).toLocaleString()} km</span>
                       </div>
                       <div className="alert-sub">
                         {diag ? `${diag.type}${diag.targetDate ? ` · Due ${diag.targetDate}` : ''}` : v.makeModel}
@@ -543,34 +547,39 @@ export const Dashboard = () => {
                 </div>
               ) : (
                 <>
-                  {myDoneOrders.map(wo => (
-                    <div key={wo.id} className="alert-row" style={{ gap: '10px' }}>
-                      <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                        <div className="alert-top">
-                          <strong>{wo.vehicleCode}</strong>
-                          <span className="badge badge-ok">Done</span>
+                  {myDoneOrders.map(wo => {
+                    const v = vehicles.find(veh => veh.code === wo.vehicleCode);
+                    return (
+                      <div key={wo.id} className="alert-row" style={{ gap: '10px' }}>
+                        <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                          <div className="alert-top">
+                            <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
+                            <span className="muted">· {wo.vehicleCode}</span>
+                            <span className="badge badge-ok">Done</span>
+                          </div>
+                          <div className="alert-sub">
+                            {wo.type} · {wo.dateCompleted || wo.dateReported}
+                          </div>
                         </div>
-                        <div className="alert-sub">
-                          {wo.type} · {wo.dateCompleted || wo.dateReported}
-                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => {
+                            if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                            setActiveTab('maintenance');
+                          }}
+                        >
+                          Send Report
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
-                          setActiveTab('maintenance');
-                        }}
-                      >
-                        Send Report
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {myReportsThisMonth.slice(0, 3).map((r, idx) => (
                     <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '10px' }}>
                       <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                         <div className="alert-top">
-                          <strong>{r.vehicleCode}</strong>
+                          <strong>{r.plateNo || r.vehicleCode}</strong>
+                          <span className="muted">· {r.vehicleCode}</span>
                           <span className="badge badge-muted mono">{r.voucherNo}</span>
                         </div>
                         <div className="alert-sub">
@@ -663,7 +672,7 @@ export const Dashboard = () => {
         kind: 'VEHICLE_DOC',
         tone: 'expired',
         badgeText: 'Insurance Expired',
-        title: `${v.code} · ${v.plateNo}`,
+        title: `${v.plateNo || v.code} · ${v.code}`,
         sub: v.makeModel,
         detail: `GSIS Fleet Insurance expired on ${v.insuranceExpiryDate}`,
         vehicle: v
@@ -675,7 +684,7 @@ export const Dashboard = () => {
         kind: 'VEHICLE_DOC',
         tone: 'expiring',
         badgeText: 'Insurance Due Soon',
-        title: `${v.code} · ${v.plateNo}`,
+        title: `${v.plateNo || v.code} · ${v.code}`,
         sub: v.makeModel,
         detail: `GSIS Fleet Insurance expires on ${v.insuranceExpiryDate}`,
         vehicle: v
@@ -689,7 +698,7 @@ export const Dashboard = () => {
         kind: 'VEHICLE_DOC',
         tone: 'expired',
         badgeText: 'LTO Expired',
-        title: `${v.code} · ${v.plateNo}`,
+        title: `${v.plateNo || v.code} · ${v.code}`,
         sub: v.makeModel,
         detail: `LTO Registration (OR/CR) expired on ${v.registrationExpiryDate}`,
         vehicle: v
@@ -701,7 +710,7 @@ export const Dashboard = () => {
         kind: 'VEHICLE_DOC',
         tone: 'expiring',
         badgeText: 'LTO Due Soon',
-        title: `${v.code} · ${v.plateNo}`,
+        title: `${v.plateNo || v.code} · ${v.code}`,
         sub: v.makeModel,
         detail: `LTO Registration (OR/CR) expires on ${v.registrationExpiryDate}`,
         vehicle: v
@@ -980,7 +989,7 @@ export const Dashboard = () => {
 
                     <div className="vehicle-cell" style={{ minWidth: 0, flex: '1 1 135px' }}>
                       <div className="vehicle-cell-title">
-                        {v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.plateNo}</span>
+                        {v.plateNo || v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.code}</span>
                       </div>
                       <div className="vehicle-cell-sub">{v.makeModel}</div>
                     </div>
@@ -1072,7 +1081,7 @@ export const Dashboard = () => {
 
                     <div className="vehicle-cell" style={{ minWidth: 0, flex: '1 1 130px' }}>
                       <div className="vehicle-cell-title">
-                        {wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.plateNo || v?.plateNo}</span>
+                        {wo.plateNo || v?.plateNo || wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.vehicleCode}</span>
                       </div>
                       <div className="vehicle-cell-sub">{shortPerson(wo.assignedMechanic)}</div>
                     </div>

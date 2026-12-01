@@ -215,7 +215,7 @@ export const LogTripModal = () => {
                 />
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>
-                    {selectedVehicle.code} · {selectedVehicle.plateNo}
+                    {selectedVehicle.plateNo || selectedVehicle.code} · {selectedVehicle.code}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
                     {selectedVehicle.makeModel} · {(selectedVehicle.odometerKm || 0).toLocaleString()} km
@@ -233,7 +233,7 @@ export const LogTripModal = () => {
                 >
                   {usable.map(v => (
                     <option key={v.id} value={v.id}>
-                      {v.code} · {v.plateNo} ({(v.odometerKm || 0).toLocaleString()} km)
+                      {v.plateNo || v.code} · {v.code} ({(v.odometerKm || 0).toLocaleString()} km)
                     </option>
                   ))}
                 </select>
