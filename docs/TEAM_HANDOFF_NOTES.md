@@ -82,7 +82,7 @@ Switch to it from the top-right profile menu (**Authorized Driver**, then pick t
 
 **Low-effort trip logging (`LogTripModal.jsx`):** when opened from a vehicle's **Log trip** button, that vehicle is locked in a compact header strip (no re-selection). Distance is entered via **Common route** (separate **From** and **To** dropdowns from `TRIP_PLACES` — Kidapawan, Matalam, Makilala, Antipas, Magpet, M'lang, Kabacan, Midsayap, Carmen, Cotabato City, Davao City — with a **Round trip ×2 / One way** toggle) or **Custom (Odometer)** (optional From/To + **Odometer start / end** range, with start pre-filled from the vehicle's current odometer). Recent routes appear as one-tap chips. Saving advances the vehicle odometer, so **Ongoing Health** countdowns stay accurate.
 
-> Not built yet (open question in [BACKEND_READINESS.md §10](BACKEND_READINESS.md)): a Director-side page to review all drivers' trip logs.
+> **Director review:** the Director-side **Trip Logs** tab (`TripLogs.jsx`) now lists all drivers' trips fleet-wide (month/vehicle/department filters + global search, top-driver and top-vehicle km summaries, CSV export, print, and audited delete).
 
 ---
 

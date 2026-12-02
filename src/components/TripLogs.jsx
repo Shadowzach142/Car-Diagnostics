@@ -259,7 +259,7 @@ export const TripLogs = () => {
                   fontSize: '0.84rem'
                 }}
               >
-                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{d.name}</span>
+                <span style={{ fontWeight: 600, color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
                 <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                   {d.trips} trips · {d.km.toLocaleString()} km
                 </span>
@@ -291,7 +291,7 @@ export const TripLogs = () => {
                   fontSize: '0.84rem'
                 }}
               >
-                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                <span style={{ fontWeight: 600, color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {v.code} <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>· {v.plate}</span>
                 </span>
                 <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>

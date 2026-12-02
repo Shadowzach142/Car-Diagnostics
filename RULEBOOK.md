@@ -115,6 +115,11 @@ COTELCO/
   - **Reports**: Current-month outside shop and in-house motorpool service/repair reports with photo attachments (`MECHANIC` scoped to own reports/assigned vehicles).
   - **Archive (`DIRECTOR`)**: Categorized monthly folders (`Reports Archive`, `Maintenance History`, `Driver History`, `Paperwork History`).
   - **My Profile (`MECHANIC`)**: Clean header with `Edit Profile` only (no tab redirects), Driver's License tracking card + edit fields (`updateMechanicProfile`), current-month `Recent Reports`, and a **`My Archive`** tab organizing the mechanic's own reports and maintenance history by month.
+- **Trip Logs (`TripLogs.jsx`, `DIRECTOR` only)**:
+  - Fleet-wide driver trip table (date, driver + employee ID, vehicle + plate, route/purpose, entry mode, distance) with month/`All history` range, vehicle and department filters, and the global search box matching driver, employee ID, plate, route, purpose, and notes.
+  - Top-drivers and top-vehicles usage summaries (top 5 by total km) and trip/km stat chips for the selected period.
+  - **Export CSV** (12 columns incl. driver and employee ID) and **Print** (toolbar + summaries carry `no-print`; only the table prints).
+  - Row links open the `driver-detail` / `vehicle-detail` modals; Director-only **Delete** calls `deleteTripLog` after confirmation (writes an audit entry).
 
 ### Modal System & Mandatory Modern Interactive Pickers
 - Modals are all mounted once in `App.jsx`; each renders `null` unless `modalType` (from `FleetContext`) matches its key. Open with `setModalType('<key>')`, close with `setModalType(null)`. Target records are passed via `selectedVehicle`, `selectedDriver`, or `selectedBooking`.
