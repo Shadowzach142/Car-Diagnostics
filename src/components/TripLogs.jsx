@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { formatDate, formatMonthLabel, monthKey, sumKm, tripRouteLabel } from '../utils/driverHelpers';
+import { Download, Printer } from 'lucide-react';
 
 const INPUT_MODE_LABEL = {
   ROUTE: 'Route',
@@ -8,12 +9,38 @@ const INPUT_MODE_LABEL = {
   CUSTOM: 'Custom'
 };
 
+const textButtonStyle = {
+  background: 'none',
+  border: 'none',
+  padding: 0,
+  cursor: 'pointer',
+  color: 'var(--text-main)',
+  font: 'inherit',
+  fontWeight: 600,
+  textAlign: 'left'
+};
+
+const deleteButtonStyle = {
+  background: 'none',
+  border: 'none',
+  padding: 0,
+  cursor: 'pointer',
+  color: 'var(--text-secondary)',
+  fontSize: '0.78rem',
+  fontWeight: 600
+};
+
 export const TripLogs = () => {
   const {
     tripLogs = [],
     vehicles = [],
     drivers = [],
-    globalSearch
+    globalSearch,
+    settings,
+    deleteTripLog,
+    setSelectedDriver,
+    setSelectedVehicle,
+    setModalType
   } = useFleet();
 
   const [range, setRange] = useState('MONTH');
@@ -21,6 +48,7 @@ export const TripLogs = () => {
   const [deptFilter, setDeptFilter] = useState('ALL');
 
   const currentMonth = useMemo(() => monthKey(), []);
+  const isDirector = settings?.currentRole === 'DIRECTOR';
 
   const departments = useMemo(
     () => [...new Set(drivers.map(d => d.department).filter(Boolean))].sort(),
@@ -69,9 +97,82 @@ export const TripLogs = () => {
 
   const totalKm = sumKm(rows);
 
+  const topDrivers = useMemo(() => {
+    const map = new Map();
+    rows.forEach(t => {
+      const entry = map.get(t.driverId) || { id: t.driverId, name: t.driverName, trips: 0, km: 0 };
+      entry.trips += 1;
+      entry.km += Number(t.distanceKm) || 0;
+      map.set(t.driverId, entry);
+    });
+    return [...map.values()].sort((a, b) => b.km - a.km).slice(0, 5);
+  }, [rows]);
+
+  const topVehicles = useMemo(() => {
+    const map = new Map();
+    rows.forEach(t => {
+      const entry = map.get(t.vehicleCode) || { code: t.vehicleCode, plate: t.plateNo, trips: 0, km: 0 };
+      entry.trips += 1;
+      entry.km += Number(t.distanceKm) || 0;
+      map.set(t.vehicleCode, entry);
+    });
+    return [...map.values()].sort((a, b) => b.km - a.km).slice(0, 5);
+  }, [rows]);
+
+  const openDriver = (driver) => {
+    if (!driver) return;
+    setSelectedDriver(driver);
+    setModalType('driver-detail');
+  };
+
+  const openVehicle = (vehicleCode) => {
+    const vehicle = vehicles.find(v => v.code === vehicleCode);
+    if (!vehicle) return;
+    setSelectedVehicle(vehicle);
+    setModalType('vehicle-detail');
+  };
+
+  const handleDelete = (trip) => {
+    if (!window.confirm('Delete this trip log? This cannot be undone.')) return;
+    deleteTripLog(trip.id);
+  };
+
+  const exportCsv = () => {
+    if (rows.length === 0) return;
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'Trip ID', 'Date', 'Driver', 'Employee ID', 'Vehicle', 'Plate',
+      'Route', 'Round trip', 'Entry mode', 'Distance (km)', 'Purpose', 'Notes'
+    ];
+    const body = rows.map(t => {
+      const driver = driverById[t.driverId];
+      return [
+        t.id,
+        t.date,
+        t.driverName,
+        driver?.employeeId || '',
+        t.vehicleCode,
+        t.plateNo,
+        tripRouteLabel(t),
+        t.roundTrip ? 'Yes' : 'No',
+        INPUT_MODE_LABEL[t.inputMode] || t.inputMode || '',
+        t.distanceKm,
+        t.purpose,
+        t.notes
+      ].map(esc).join(',');
+    });
+    const blob = new Blob([[header.join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fleet-trip-logs-${range === 'ALL' ? 'all-history' : monthKey()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="page">
-      <div className="page-toolbar">
+      <div className="page-toolbar no-print">
         <select
           className="form-select toolbar-select"
           value={vehicleFilter}
@@ -117,6 +218,89 @@ export const TripLogs = () => {
         <span className="stat-chip"><strong>{totalKm.toLocaleString()}</strong> km</span>
 
         <span className="spacer" />
+
+        <button type="button" className="btn btn-outline btn-sm" onClick={exportCsv} disabled={rows.length === 0}>
+          <Download size={14} /> Export CSV
+        </button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}>
+          <Printer size={14} /> Print
+        </button>
+      </div>
+
+      <div
+        className="no-print"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+          gap: '0.9rem',
+          marginBottom: '1rem'
+        }}
+      >
+        <section className="card" style={{ padding: '0.9rem 1rem' }}>
+          <div className="card-head" style={{ marginBottom: '0.4rem' }}>
+            <div>
+              <h2 className="card-title" style={{ fontSize: '0.95rem' }}>Top drivers this period</h2>
+              <div className="card-sub">Ranked by total kilometers</div>
+            </div>
+          </div>
+          {topDrivers.length === 0 ? (
+            <div className="card-sub">No trips in this period.</div>
+          ) : (
+            topDrivers.map(d => (
+              <div
+                key={d.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  gap: '1rem',
+                  padding: '0.4rem 0',
+                  borderTop: '1px solid var(--border-light)',
+                  fontSize: '0.84rem'
+                }}
+              >
+                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{d.name}</span>
+                <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {d.trips} trips · {d.km.toLocaleString()} km
+                </span>
+              </div>
+            ))
+          )}
+        </section>
+
+        <section className="card" style={{ padding: '0.9rem 1rem' }}>
+          <div className="card-head" style={{ marginBottom: '0.4rem' }}>
+            <div>
+              <h2 className="card-title" style={{ fontSize: '0.95rem' }}>Top vehicles this period</h2>
+              <div className="card-sub">Ranked by total kilometers</div>
+            </div>
+          </div>
+          {topVehicles.length === 0 ? (
+            <div className="card-sub">No trips in this period.</div>
+          ) : (
+            topVehicles.map(v => (
+              <div
+                key={v.code}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
+                  gap: '1rem',
+                  padding: '0.4rem 0',
+                  borderTop: '1px solid var(--border-light)',
+                  fontSize: '0.84rem'
+                }}
+              >
+                <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                  {v.code} <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}>· {v.plate}</span>
+                </span>
+                <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {v.trips} trips · {v.km.toLocaleString()} km
+                </span>
+              </div>
+            ))
+          )}
+        </section>
       </div>
 
       <div className="card page-body" style={{ padding: 0, overflow: 'hidden' }}>
@@ -130,12 +314,13 @@ export const TripLogs = () => {
                 <th>Route</th>
                 <th>Entry</th>
                 <th style={{ textAlign: 'right' }}>Distance</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>
+                  <td colSpan={7}>
                     <div className="empty-state">
                       No trips logged {range === 'MONTH' ? 'this month' : 'yet'} for the selected filters.
                     </div>
@@ -144,6 +329,7 @@ export const TripLogs = () => {
               ) : (
                 rows.map(t => {
                   const driver = driverById[t.driverId];
+                  const vehicleExists = vehicles.some(v => v.code === t.vehicleCode);
                   const routeLabel = tripRouteLabel(t);
                   return (
                     <tr key={t.id}>
@@ -152,11 +338,35 @@ export const TripLogs = () => {
                         <span className="cell-sub mono">{t.id}</span>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <div className="cell-strong">{t.driverName}</div>
+                        {driver ? (
+                          <button
+                            type="button"
+                            className="cell-strong"
+                            style={textButtonStyle}
+                            onClick={() => openDriver(driver)}
+                            title={`Open ${t.driverName}'s employee profile`}
+                          >
+                            {t.driverName}
+                          </button>
+                        ) : (
+                          <div className="cell-strong">{t.driverName}</div>
+                        )}
                         <span className="cell-sub mono">{driver?.employeeId || t.driverId}</span>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <div className="cell-strong">{t.vehicleCode}</div>
+                        {vehicleExists ? (
+                          <button
+                            type="button"
+                            className="cell-strong"
+                            style={textButtonStyle}
+                            onClick={() => openVehicle(t.vehicleCode)}
+                            title={`Open ${t.vehicleCode} vehicle profile`}
+                          >
+                            {t.vehicleCode}
+                          </button>
+                        ) : (
+                          <div className="cell-strong">{t.vehicleCode}</div>
+                        )}
                         <span className="cell-sub">{t.plateNo}</span>
                       </td>
                       <td style={{ minWidth: '160px' }}>
@@ -172,6 +382,28 @@ export const TripLogs = () => {
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800 }}>
                         {Number(t.distanceKm).toLocaleString()} km
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => openVehicle(t.vehicleCode)}
+                            disabled={!vehicleExists}
+                          >
+                            View
+                          </button>
+                          {isDirector && (
+                            <button
+                              type="button"
+                              style={deleteButtonStyle}
+                              onClick={() => handleDelete(t)}
+                              title={`Delete trip log ${t.id}`}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
