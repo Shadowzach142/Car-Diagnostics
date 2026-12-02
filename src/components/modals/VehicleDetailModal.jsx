@@ -26,6 +26,10 @@ import {
   ArrowLeft
 } from 'lucide-react';
 
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const ALLOWED_PHOTO_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_PHOTO_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
 const getCurrentMonthKey = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -103,6 +107,7 @@ export const VehicleDetailModal = () => {
     settings,
     selectedVehicle,
     vehicles = [],
+    driverVehicles = [],
     modalType,
     setModalType,
     setSelectedVehicle,
@@ -117,6 +122,9 @@ export const VehicleDetailModal = () => {
     revokeVehicleAccess
   } = useFleet();
   const isMechanic = settings?.currentRole === 'MECHANIC';
+  const isDriver = settings?.currentRole === 'DRIVER';
+  const isDirector = settings?.currentRole === 'DIRECTOR';
+  const isReadOnly = !isDirector;
 
   const vehicleClassifications = editables.vehicleClassifications || [
     'Bucket Truck',
@@ -131,6 +139,7 @@ export const VehicleDetailModal = () => {
   const [selectedArchiveMonth, setSelectedArchiveMonth] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formState, setFormState] = useState({});
+  const [photoError, setPhotoError] = useState('');
   const photoInputRef = useRef(null);
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
 
@@ -172,6 +181,7 @@ export const VehicleDetailModal = () => {
         dielectricRating: specs.dielectricRating || 'Standard Commercial'
       });
       setIsEditing(false);
+      setPhotoError('');
       setActiveProfileTab('overview');
       setSelectedArchiveMonth(null);
     }
@@ -428,6 +438,9 @@ export const VehicleDetailModal = () => {
   );
 
   if (modalType !== 'vehicle-detail' || !vehicle) return null;
+  if (isDriver && !driverVehicles.some(dv => dv.id === vehicle.id || dv.code === vehicle.code)) {
+    return null;
+  }
 
   const branch = branches.find(b => b.id === (formState.branchId || vehicle.branchId));
   const vehiclePhoto = getVehicleImage(vehicle);
@@ -440,8 +453,26 @@ export const VehicleDetailModal = () => {
   };
 
   const handlePhotoUpload = (e) => {
+    if (isReadOnly) return;
     const file = e.target.files?.[0];
     if (!file) return;
+    const fileNameLower = String(file.name || '').toLowerCase();
+    const dotIdx = fileNameLower.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? fileNameLower.slice(dotIdx) : '';
+    const mime = String(file.type || '').toLowerCase();
+
+    if (!ALLOWED_PHOTO_EXTS.has(ext) || !ALLOWED_PHOTO_MIMES.has(mime)) {
+      setPhotoError('Invalid format (.jpg, .png, .webp only)');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError('Photo exceeds 2 MB limit');
+      e.target.value = '';
+      return;
+    }
+
+    setPhotoError('');
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result;
@@ -469,6 +500,7 @@ export const VehicleDetailModal = () => {
   };
 
   const handleSave = () => {
+    if (isReadOnly) return;
     updateVehicle(vehicle.id, {
       image: formState.imageUrl || undefined,
       imageUrl: formState.imageUrl || undefined,
@@ -564,7 +596,7 @@ export const VehicleDetailModal = () => {
     { id: 'drivers', label: 'Driver History' },
     { id: 'maintenance', label: 'Maintenance' },
     { id: 'paperwork', label: 'Paperwork & Registration' },
-    ...(!isMechanic ? [{ id: 'archive', label: `Archive (${archiveMonthGroups.length})` }] : [])
+    ...(isDirector ? [{ id: 'archive', label: `Archive (${archiveMonthGroups.length})` }] : [])
   ];
 
   return (
@@ -598,13 +630,14 @@ export const VehicleDetailModal = () => {
                     <input
                       ref={photoInputRef}
                       type="file"
-                      accept="image/*"
+                      accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                       onChange={handlePhotoUpload}
                       style={{ display: 'none' }}
                     />
                     <button
                       type="button"
                       onClick={() => photoInputRef.current?.click()}
+                      title={photoError || 'Upload JPG, PNG, or WEBP photo (max 2 MB)'}
                       style={{
                         position: 'absolute',
                         left: '4px',
@@ -616,8 +649,8 @@ export const VehicleDetailModal = () => {
                         gap: '0.25rem',
                         padding: '0.2rem 0.35rem',
                         borderRadius: '7px',
-                        border: '1px solid rgba(255,255,255,0.22)',
-                        background: 'rgba(15, 23, 42, 0.78)',
+                        border: photoError ? '1px solid #FCA5A5' : '1px solid rgba(255,255,255,0.22)',
+                        background: photoError ? 'rgba(185, 28, 28, 0.92)' : 'rgba(15, 23, 42, 0.78)',
                         color: '#FFFFFF',
                         fontSize: '0.64rem',
                         fontWeight: 700,
@@ -625,7 +658,7 @@ export const VehicleDetailModal = () => {
                         backdropFilter: 'blur(4px)'
                       }}
                     >
-                      <Camera size={11} /> Change Photo
+                      <Camera size={11} /> {photoError ? 'Max 2MB JPG/PNG/WEBP' : 'Change Photo'}
                     </button>
                   </>
                 )}
@@ -767,7 +800,16 @@ export const VehicleDetailModal = () => {
 
             {/* Top-Right Schedule, Edit & Close Actions */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, flexWrap: 'wrap' }}>
-              {!isEditing && (
+              {isReadOnly && (
+                <span
+                  className="badge badge-muted"
+                  style={{ fontSize: '0.7rem', fontWeight: 700 }}
+                  title="Vehicle specifications and paperwork are read-only for your role"
+                >
+                  Read-Only View
+                </span>
+              )}
+              {!isEditing && isDirector && (
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
@@ -784,7 +826,7 @@ export const VehicleDetailModal = () => {
                   <Plus size={14} /> Add Schedule
                 </button>
               )}
-              {isEditing ? (
+              {isEditing && isDirector ? (
                 <>
                   <button
                     type="button"
@@ -801,7 +843,7 @@ export const VehicleDetailModal = () => {
                     <Check size={14} /> Save Specs
                   </button>
                 </>
-              ) : !isMechanic ? (
+              ) : isDirector ? (
                 <button
                   type="button"
                   className="btn btn-sm btn-outline"
@@ -981,13 +1023,15 @@ export const VehicleDetailModal = () => {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
                     <Users size={13} /> CURRENTLY AUTHORIZED DRIVERS ({authorizedDrivers.length})
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-xs btn-primary"
-                    onClick={() => setModalType('vehicle-access')}
-                  >
-                    <Plus size={12} /> Manage Access
-                  </button>
+                  {isDirector && (
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-primary"
+                      onClick={() => setModalType('vehicle-access')}
+                    >
+                      <Plus size={12} /> Manage Access
+                    </button>
+                  )}
                 </div>
 
                 {authorizedDrivers.length === 0 ? (
@@ -1036,14 +1080,16 @@ export const VehicleDetailModal = () => {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
                           <span className="badge badge-ok">Authorized</span>
-                          <button
-                            type="button"
-                            className="btn btn-xs btn-outline"
-                            onClick={() => revokeVehicleAccess(vehicle.id, d.id)}
-                            title="Revoke current access (moves to past history)"
-                          >
-                            Revoke
-                          </button>
+                          {isDirector && (
+                            <button
+                              type="button"
+                              className="btn btn-xs btn-outline"
+                              onClick={() => revokeVehicleAccess(vehicle.id, d.id)}
+                              title="Revoke current access (moves to past history)"
+                            >
+                              Revoke
+                            </button>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -1186,7 +1232,7 @@ export const VehicleDetailModal = () => {
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
                     <FileText size={13} /> CURRENT PAPERWORK &amp; REGISTRATION VALIDITY
                   </span>
-                  {!isEditing && (
+                  {!isEditing && isDirector && (
                     <button
                       type="button"
                       className="btn btn-xs btn-outline"
