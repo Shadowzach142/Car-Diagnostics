@@ -26,6 +26,7 @@ const PAGE_META = {
   health: { title: 'Ongoing Health', subtitle: 'Change oil intervals, mileage countdowns & vehicle diagnostics' },
   maintenance: { title: 'Maintenance', subtitle: 'Active maintenance steps, completed service & assigned technicians' },
   auditing: { title: 'Reports', subtitle: 'Current month vehicle & driver service reports' },
+  trips: { title: 'Trip Logs', subtitle: 'Fleet-wide driver trip history & mileage' },
   archive: { title: 'Archive', subtitle: 'Monthly categorized reports, maintenance history, driver dispatches & registration renewals' },
   editables: { title: 'Editables', subtitle: 'Manage departments, titles, stations & classifications' },
   profile: { title: 'My Profile', subtitle: 'Mechanic profile & assigned workload' }

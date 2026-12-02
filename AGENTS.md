@@ -51,6 +51,7 @@ COTELCO/
         ├── OngoingHealth.jsx                # tab: health      (label: Ongoing Health)
         ├── MaintenanceHub.jsx               # tab: maintenance (label: Maintenance — 3-column Kanban)
         ├── RepairArchive.jsx                # tab: auditing    (label: Reports — current month)
+        ├── TripLogs.jsx                     # tab: trips       (label: Trip Logs — fleet-wide driver trip history)
         ├── ArchiveHub.jsx                   # tab: archive     (label: Archive — monthly categorized folders)
         ├── EditablesConfig.jsx              # tab: editables   (Editables: Departments, Titles, Stations, Classifications)
         ├── MechanicProfile.jsx              # tab: profile     (label: My Profile — License + My Archive for Mechanic)
@@ -69,6 +70,7 @@ COTELCO/
 | `health` | `OngoingHealth` | Ongoing Health | `DIRECTOR`, `MECHANIC` (read-only, scoped) |
 | `maintenance` | `MaintenanceHub` | Maintenance | `DIRECTOR`, `MECHANIC` (scoped) |
 | `auditing` | `RepairArchive` | Reports | `DIRECTOR`, `MECHANIC` (scoped) |
+| `trips` | `TripLogs` | Trip Logs | `DIRECTOR` |
 | `archive` | `ArchiveHub` | Archive | `DIRECTOR` |
 | `editables` | `EditablesConfig` | Editables | `DIRECTOR` |
 | `profile` | `MechanicProfile` | My Profile | `MECHANIC` |

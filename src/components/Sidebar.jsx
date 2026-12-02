@@ -7,6 +7,7 @@ import {
   Activity,
   Wrench,
   FileText,
+  Route,
   FolderArchive,
   Users,
   User,
@@ -82,6 +83,7 @@ export const Sidebar = () => {
     { id: 'health', label: 'Ongoing Health', icon: Activity },
     { id: 'maintenance', label: 'Maintenance', icon: Wrench, badge: openOrders },
     { id: 'auditing', label: 'Reports', icon: FileText },
+    { id: 'trips', label: 'Trip Logs', icon: Route },
     { id: 'archive', label: 'Archive', icon: FolderArchive },
     { id: 'editables', label: 'Editables', icon: Sliders }
   ];

@@ -7,6 +7,7 @@ import { OngoingHealth } from './components/OngoingHealth';
 import { MaintenanceHub } from './components/MaintenanceHub';
 import { RepairArchive } from './components/RepairArchive';
 import { ArchiveHub } from './components/ArchiveHub';
+import { TripLogs } from './components/TripLogs';
 import { EditablesConfig } from './components/EditablesConfig';
 import { MechanicProfile } from './components/MechanicProfile';
 import { DriverDashboard } from './components/DriverDashboard';
@@ -59,6 +60,7 @@ const AppContent = () => {
             {effectiveTab === 'health' && <OngoingHealth />}
             {effectiveTab === 'maintenance' && <MaintenanceHub />}
             {effectiveTab === 'auditing' && (isDriver ? <DriverTrips /> : <RepairArchive />)}
+            {effectiveTab === 'trips' && <TripLogs />}
             {effectiveTab === 'archive' && <ArchiveHub />}
             {effectiveTab === 'editables' && <EditablesConfig />}
             {effectiveTab === 'profile' && (isDriver ? <DriverProfile /> : <MechanicProfile />)}
