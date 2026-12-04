@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { getVehicleImage, getVehicleOrCr } from '../data/fleetData';
 import { truncateWords } from '../utils/formatters';
+import { formatDate, tripRouteLabel } from '../utils/driverHelpers';
 import {
   FolderArchive,
   ChevronRight,
@@ -13,8 +14,18 @@ import {
   RotateCcw,
   Eye,
   X,
-  Camera
+  Camera,
+  Route,
+  Download,
+  Printer,
+  Trash2
 } from 'lucide-react';
+
+const INPUT_MODE_LABEL = {
+  ROUTE: 'Route',
+  ODOMETER: 'Odometer',
+  CUSTOM: 'Custom'
+};
 
 function getCurrentMonthKey() {
   const now = new Date();
@@ -37,17 +48,24 @@ export const ArchiveHub = () => {
     repairArchive = [],
     workOrders = [],
     bookings = [],
+    tripLogs = [],
+    deleteTripLog,
+    setSelectedDriver,
+    setSelectedVehicle,
+    setModalType,
     globalSearch
   } = useFleet();
 
   const isMechanic = settings?.currentRole === 'MECHANIC';
+  const isDirector = settings?.currentRole === 'DIRECTOR';
   const mechNameNorm = (settings?.currentMechanic || '').split(' (')[0].trim().toLowerCase();
 
-  // Separate top-level archive view: 'REPORTS' | 'MAINTENANCE' | 'DRIVERS' | 'PAPERWORK' | 'ALL'
+  // Separate top-level archive view: 'REPORTS' | 'MAINTENANCE' | 'DRIVERS' | 'TRIPS' | 'PAPERWORK' | 'ALL'
   const [activeSection, setActiveSection] = useState('REPORTS');
   const [selectedMonthKey, setSelectedMonthKey] = useState(null);
   const [vehicleFilter, setVehicleFilter] = useState('ALL');
   const [branchFilter, setBranchFilter] = useState('ALL');
+  const [deptFilter, setDeptFilter] = useState('ALL');
   const [activeReportModal, setActiveReportModal] = useState(null);
 
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
@@ -300,14 +318,65 @@ export const ArchiveHub = () => {
     return list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }, [vehicles, branches, isMechanic]);
 
-  // Filter helper by vehicle, branch, and global search
-  const filterItems = (items) => {
+  // 5. Driver Trip Logs (consolidated into Archive instead of a separate sidebar tab)
+  const tripLogEntries = useMemo(() => {
+    if (isMechanic) return [];
+    const vehMap = new Map((vehicles || []).map((v) => [v.code, v]));
+    const drvMap = new Map((drivers || []).map((d) => [d.id, d]));
+
+    return [...(tripLogs || [])]
+      .sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || '')) ||
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      )
+      .map((t) => {
+        const veh = vehMap.get(t.vehicleCode) || (vehicles || []).find((v) => v.id === t.vehicleId);
+        const drv = drvMap.get(t.driverId);
+        const branchObj = branches.find((b) => b.id === veh?.branchId);
+        const branchName = branchObj?.municipality || 'Central HQ';
+        const routeStr = tripRouteLabel(t);
+        const distanceKm = Number(t.distanceKm) || 0;
+        return {
+          id: t.id,
+          date: t.date || '',
+          vehicleCode: t.vehicleCode || veh?.code || '',
+          plateNo: t.plateNo || veh?.plateNo || '',
+          makeModel: veh?.makeModel || '',
+          branch: branchName,
+          driverId: t.driverId,
+          driverName: drv?.name || t.driverName || 'Authorized Driver',
+          employeeId: drv?.employeeId || t.driverId || '',
+          department: drv?.department || '',
+          routeLabel: routeStr,
+          roundTrip: Boolean(t.roundTrip),
+          inputMode: t.inputMode || 'ROUTE',
+          distanceKm,
+          purpose: t.purpose || '',
+          notes: t.notes || '',
+          title: `${routeStr}${t.roundTrip ? ' ⇄' : ''} • ${distanceKm.toLocaleString()} km`,
+          rawTrip: t,
+          driverObj: drv || null,
+          vehicleObj: veh || null
+        };
+      });
+  }, [tripLogs, vehicles, drivers, branches, isMechanic]);
+
+  const tripDepartments = useMemo(
+    () => [...new Set((drivers || []).map((d) => d.department).filter(Boolean))].sort(),
+    [drivers]
+  );
+
+  // Filter helper by vehicle, branch, department (when applicable), and global search
+  const filterItems = (items, applyDept = false) => {
     let list = items;
     if (vehicleFilter !== 'ALL') {
       list = list.filter((e) => e.vehicleCode === vehicleFilter);
     }
     if (branchFilter !== 'ALL') {
       list = list.filter((e) => e.branch === branchFilter);
+    }
+    if (applyDept && deptFilter !== 'ALL') {
+      list = list.filter((e) => e.department === deptFilter);
     }
     const q = (globalSearch || '').toLowerCase().trim();
     if (!q) return list;
@@ -321,6 +390,7 @@ export const ArchiveHub = () => {
   const filteredReports = useMemo(() => filterItems(reportEntries), [reportEntries, vehicleFilter, branchFilter, globalSearch]);
   const filteredMaintenance = useMemo(() => filterItems(maintenanceEntries), [maintenanceEntries, vehicleFilter, branchFilter, globalSearch]);
   const filteredDrivers = useMemo(() => filterItems(driverHistoryEntries), [driverHistoryEntries, vehicleFilter, branchFilter, globalSearch]);
+  const filteredTrips = useMemo(() => filterItems(tripLogEntries, true), [tripLogEntries, vehicleFilter, branchFilter, deptFilter, globalSearch]);
   const filteredPaperwork = useMemo(() => filterItems(paperworkEntries), [paperworkEntries, vehicleFilter, branchFilter, globalSearch]);
 
   // Build monthly archive groups for the active section
@@ -336,6 +406,7 @@ export const ArchiveHub = () => {
           reports: [],
           maintenance: [],
           drivers: [],
+          trips: [],
           paperwork: []
         });
       }
@@ -351,6 +422,9 @@ export const ArchiveHub = () => {
     if (!isMechanic && (activeSection === 'DRIVERS' || activeSection === 'ALL')) {
       filteredDrivers.forEach((item) => ensureMonth(item.date).drivers.push(item));
     }
+    if (!isMechanic && (activeSection === 'TRIPS' || activeSection === 'ALL')) {
+      filteredTrips.forEach((item) => ensureMonth(item.date).trips.push(item));
+    }
     if (!isMechanic && (activeSection === 'PAPERWORK' || activeSection === 'ALL')) {
       filteredPaperwork.forEach((item) => ensureMonth(item.date).paperwork.push(item));
     }
@@ -359,16 +433,78 @@ export const ArchiveHub = () => {
       .map((g) => ({
         ...g,
         totalCount:
-          g.reports.length + g.maintenance.length + g.drivers.length + g.paperwork.length
+          g.reports.length + g.maintenance.length + g.drivers.length + g.trips.length + g.paperwork.length
       }))
       .filter((g) => g.totalCount > 0)
       .sort((a, b) => String(b.monthKey).localeCompare(String(a.monthKey)));
-  }, [activeSection, filteredReports, filteredMaintenance, filteredDrivers, filteredPaperwork, isMechanic]);
+  }, [activeSection, filteredReports, filteredMaintenance, filteredDrivers, filteredTrips, filteredPaperwork, isMechanic]);
 
   const activeGroup = useMemo(
     () => monthGroups.find((g) => g.monthKey === selectedMonthKey) || null,
     [monthGroups, selectedMonthKey]
   );
+
+  // Month-level Trip Log metrics + CSV export (when inside a Trip Logs folder)
+  const activeTripStats = useMemo(() => {
+    if (!activeGroup || activeSection !== 'TRIPS') return null;
+    const rows = activeGroup.trips || [];
+    const totalKm = rows.reduce((sum, t) => sum + (Number(t.distanceKm) || 0), 0);
+
+    const drvTotals = new Map();
+    const vehTotals = new Map();
+    rows.forEach((t) => {
+      const d = drvTotals.get(t.driverId) || { id: t.driverId, name: t.driverName, trips: 0, km: 0 };
+      d.trips += 1;
+      d.km += t.distanceKm;
+      drvTotals.set(t.driverId, d);
+
+      const vKey = t.vehicleCode || t.plateNo;
+      const v = vehTotals.get(vKey) || { code: t.vehicleCode, plate: t.plateNo, trips: 0, km: 0 };
+      v.trips += 1;
+      v.km += t.distanceKm;
+      vehTotals.set(vKey, v);
+    });
+
+    return {
+      totalKm,
+      topDrivers: [...drvTotals.values()].sort((a, b) => b.km - a.km).slice(0, 5),
+      topVehicles: [...vehTotals.values()].sort((a, b) => b.km - a.km).slice(0, 5)
+    };
+  }, [activeGroup, activeSection]);
+
+  const handleExportTripsCsv = (group) => {
+    const rows = group?.trips || [];
+    if (rows.length === 0) return;
+    const esc = (val) => {
+      const raw = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const header = [
+      'Trip ID', 'Date', 'Driver', 'Employee ID', 'Plate No', 'Vehicle Code',
+      'Route', 'Round trip', 'Entry mode', 'Distance (km)', 'Notes'
+    ];
+    const body = rows.map((t) => [
+      t.id,
+      t.date,
+      t.driverName,
+      t.employeeId,
+      t.plateNo,
+      t.vehicleCode,
+      t.routeLabel,
+      t.roundTrip ? 'Yes' : 'No',
+      INPUT_MODE_LABEL[t.inputMode] || t.inputMode || '',
+      t.distanceKm,
+      t.notes
+    ].map(esc).join(','));
+    const blob = new Blob([[header.join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fleet-trip-logs-${group.monthKey}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const renderVehicleCell = (vehicleCode, plateNo, branch) => {
     const v = vehicles.find((veh) => veh.code === vehicleCode);
@@ -453,6 +589,23 @@ export const ArchiveHub = () => {
             <button
               type="button"
               role="tab"
+              aria-selected={activeSection === 'TRIPS'}
+              className={`segmented-btn ${activeSection === 'TRIPS' ? 'active' : ''}`}
+              onClick={() => {
+                setActiveSection('TRIPS');
+                setSelectedMonthKey(null);
+              }}
+            >
+              <Route size={14} />
+              <span>Trip Logs</span>
+              <span className="segmented-count">{filteredTrips.length}</span>
+            </button>
+          )}
+
+          {!isMechanic && (
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeSection === 'PAPERWORK'}
               className={`segmented-btn ${activeSection === 'PAPERWORK' ? 'active' : ''}`}
               onClick={() => {
@@ -481,6 +634,20 @@ export const ArchiveHub = () => {
           ))}
         </select>
 
+        {activeSection === 'TRIPS' && !isMechanic && (
+          <select
+            className="form-select toolbar-select"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            aria-label="Filter trip logs by department"
+          >
+            <option value="ALL">All departments</option>
+            {tripDepartments.map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        )}
+
         <select
           className="form-select toolbar-select"
           value={branchFilter}
@@ -495,13 +662,14 @@ export const ArchiveHub = () => {
           ))}
         </select>
 
-        {(vehicleFilter !== 'ALL' || branchFilter !== 'ALL') && (
+        {(vehicleFilter !== 'ALL' || branchFilter !== 'ALL' || deptFilter !== 'ALL') && (
           <button
             type="button"
             className="btn btn-sm btn-outline"
             onClick={() => {
               setVehicleFilter('ALL');
               setBranchFilter('ALL');
+              setDeptFilter('ALL');
             }}
           >
             <RotateCcw size={14} /> Reset
@@ -536,6 +704,8 @@ export const ArchiveHub = () => {
                       ? group.maintenance
                       : activeSection === 'DRIVERS'
                       ? group.drivers
+                      : activeSection === 'TRIPS'
+                      ? group.trips
                       : group.paperwork;
                   const uniqueVehicles = Array.from(
                     new Set(sectionItems.map((i) => i.vehicleCode).filter(Boolean))
@@ -555,6 +725,10 @@ export const ArchiveHub = () => {
                       ? group.drivers.length === 1
                         ? 'Driver Log'
                         : 'Driver Logs'
+                      : activeSection === 'TRIPS'
+                      ? group.trips.length === 1
+                        ? 'Trip Log'
+                        : 'Trip Logs'
                       : group.paperwork.length === 1
                       ? 'Renewal Log'
                       : 'Renewal Logs';
@@ -715,14 +889,37 @@ export const ArchiveHub = () => {
                       ? 'Maintenance History'
                       : activeSection === 'DRIVERS'
                       ? 'Driver History'
+                      : activeSection === 'TRIPS'
+                      ? 'Trip Logs Archive'
                       : 'Paperwork & Registration History'}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                     {activeGroup.totalCount} archived{' '}
                     {activeGroup.totalCount === 1 ? 'entry' : 'entries'}
+                    {activeSection === 'TRIPS' && activeTripStats ? ` • ${activeTripStats.totalKm.toLocaleString()} km total` : ''}
                   </div>
                 </div>
               </div>
+
+              {activeSection === 'TRIPS' && (
+                <div className="no-print" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => handleExportTripsCsv(activeGroup)}
+                    disabled={(activeGroup.trips || []).length === 0}
+                  >
+                    <Download size={14} /> Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => window.print()}
+                  >
+                    <Printer size={14} /> Print
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* 1. SEPARATE REPORTS TABLE */}
@@ -944,6 +1141,164 @@ export const ArchiveHub = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            )}
+
+            {/* 5. TRIP LOGS ARCHIVE (SUMMARIES + FLEET-WIDE TABLE) */}
+            {activeSection === 'TRIPS' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                {activeTripStats && (activeTripStats.topDrivers.length > 0 || activeTripStats.topVehicles.length > 0) && (
+                  <div
+                    className="no-print"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+                      gap: '0.85rem'
+                    }}
+                  >
+                    <section className="card" style={{ padding: '0.85rem 1rem' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-tertiary)', marginBottom: '0.45rem' }}>
+                        Top Drivers ({activeGroup.label})
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        {activeTripStats.topDrivers.map((d) => (
+                          <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', padding: '0.2rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>{d.name}</span>
+                            <span style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
+                              {d.trips} {d.trips === 1 ? 'trip' : 'trips'} &bull; {d.km.toLocaleString()} km
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                    <section className="card" style={{ padding: '0.85rem 1rem' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-tertiary)', marginBottom: '0.45rem' }}>
+                        Top Vehicles ({activeGroup.label})
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        {activeTripStats.topVehicles.map((v) => (
+                          <div key={v.code || v.plate} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem', padding: '0.2rem 0', borderBottom: '1px solid var(--border-subtle)' }}>
+                            <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+                              {v.plate || v.code} <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)' }}>{v.plate && v.code ? `(${v.code})` : ''}</span>
+                            </span>
+                            <span style={{ color: 'var(--text-secondary)', fontWeight: 700 }}>
+                              {v.trips} {v.trips === 1 ? 'trip' : 'trips'} &bull; {v.km.toLocaleString()} km
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+                )}
+
+                <div className="table-wrap">
+                  <table className="data-table" aria-label={`Trip logs for ${activeGroup.label}`}>
+                    <thead>
+                      <tr>
+                        <th>Date &amp; ID</th>
+                        <th>Driver</th>
+                        <th>Vehicle</th>
+                        <th>Route &amp; Notes</th>
+                        <th>Entry</th>
+                        <th style={{ textAlign: 'right' }}>Distance</th>
+                        <th style={{ textAlign: 'right' }} className="no-print">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activeGroup.trips.map((t) => (
+                        <tr key={t.id}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                              {formatDate(t.date)}
+                            </div>
+                            <span className="cell-sub mono">{t.id}</span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {t.driverObj ? (
+                              <button
+                                type="button"
+                                className="cell-strong"
+                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-main)', font: 'inherit', fontWeight: 700, textAlign: 'left' }}
+                                onClick={() => {
+                                  setSelectedDriver(t.driverObj);
+                                  setModalType('driver-detail');
+                                }}
+                                title={`Open ${t.driverName}'s employee profile`}
+                              >
+                                {t.driverName}
+                              </button>
+                            ) : (
+                              <div className="cell-strong">{t.driverName}</div>
+                            )}
+                            <span className="cell-sub mono">{t.employeeId}</span>
+                          </td>
+                          <td>
+                            {t.vehicleObj ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedVehicle(t.vehicleObj);
+                                  setModalType('vehicle-detail');
+                                }}
+                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
+                                title={`Open ${t.plateNo || t.vehicleCode} vehicle profile`}
+                              >
+                                {renderVehicleCell(t.vehicleCode, t.plateNo, t.branch)}
+                              </button>
+                            ) : (
+                              renderVehicleCell(t.vehicleCode, t.plateNo, t.branch)
+                            )}
+                          </td>
+                          <td style={{ minWidth: '170px' }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                              {t.routeLabel}{t.roundTrip ? ' ⇄' : ''}
+                            </div>
+                            {(t.notes || t.purpose) && (
+                              <span className="cell-sub">{t.notes || t.purpose}</span>
+                            )}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                            {INPUT_MODE_LABEL[t.inputMode] || t.inputMode}
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800 }}>
+                            {t.distanceKm.toLocaleString()} km
+                          </td>
+                          <td className="no-print" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                              {t.vehicleObj && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline"
+                                  onClick={() => {
+                                    setSelectedVehicle(t.vehicleObj);
+                                    setModalType('vehicle-detail');
+                                  }}
+                                >
+                                  <Eye size={14} /> View
+                                </button>
+                              )}
+                              {isDirector && deleteTripLog && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline"
+                                  style={{ color: 'var(--bad-text)', borderColor: '#FECACA' }}
+                                  onClick={() => {
+                                    if (window.confirm('Delete this trip log? This cannot be undone.')) {
+                                      deleteTripLog(t.id);
+                                    }
+                                  }}
+                                  title={`Delete trip log ${t.id}`}
+                                >
+                                  <Trash2 size={13} /> Delete
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>

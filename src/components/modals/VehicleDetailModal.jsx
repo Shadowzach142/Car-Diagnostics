@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useFleet } from '../../context/FleetContext';
-import {
-  getVehicleImage,
-  getVehicleOrCr,
-  getVehicleAssetTag,
-  getVehicleAuthorizedDrivers
-} from '../../data/fleetData';
+import { getVehicleImage, getVehicleOrCr, getVehicleAssetTag, getVehicleAuthorizedDrivers } from '../../data/fleetData';
+import { formatDate, tripRouteLabel } from '../../utils/driverHelpers';
 import {
   X,
   Edit3,
@@ -23,7 +19,8 @@ import {
   Camera,
   FolderArchive,
   ChevronRight,
-  ArrowLeft
+  ArrowLeft,
+  Route
 } from 'lucide-react';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -117,6 +114,7 @@ export const VehicleDetailModal = () => {
     workOrders = [],
     repairArchive = [],
     bookings = [],
+    tripLogs = [],
     editables = {},
     updateVehicle,
     revokeVehicleAccess
@@ -186,6 +184,22 @@ export const VehicleDetailModal = () => {
       setSelectedArchiveMonth(null);
     }
   }, [vehicle?.id, modalType]);
+
+  // Build Car Trip History Logs (from Driver "Log a Trip")
+  const vehicleTripLogs = useMemo(() => {
+    if (!vehicle) return [];
+    return (tripLogs || [])
+      .filter(t => t.vehicleId === vehicle.id || t.vehicleCode === vehicle.code)
+      .sort((a, b) =>
+        String(b.date || '').localeCompare(String(a.date || '')) ||
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+      );
+  }, [tripLogs, vehicle]);
+
+  const currentMonthTripLogs = useMemo(
+    () => vehicleTripLogs.filter(t => String(t.date || '').slice(0, 7) === currentMonthKey),
+    [vehicleTripLogs, currentMonthKey]
+  );
 
   // Build Historical Driver Log (authorized + past driverHistory + past trip dispatches + baseline history)
   const pastDriverLogs = useMemo(() => {
@@ -398,6 +412,7 @@ export const VehicleDetailModal = () => {
           reports: [],
           maintenance: [],
           drivers: [],
+          trips: [],
           paperwork: []
         });
       }
@@ -419,6 +434,11 @@ export const VehicleDetailModal = () => {
       ensureGroup(ym).drivers.push(log);
     });
 
+    vehicleTripLogs.forEach(t => {
+      const ym = String(t.date || '').slice(0, 7);
+      ensureGroup(ym).trips.push(t);
+    });
+
     registrationHistoryList.forEach(rec => {
       const ym = String(rec.dateAcquired || rec.expiryDate || '').slice(0, 7);
       ensureGroup(ym).paperwork.push(rec);
@@ -427,10 +447,10 @@ export const VehicleDetailModal = () => {
     return Array.from(map.values())
       .map(g => ({
         ...g,
-        totalCount: g.reports.length + g.maintenance.length + g.drivers.length + g.paperwork.length
+        totalCount: g.reports.length + g.maintenance.length + g.drivers.length + g.trips.length + g.paperwork.length
       }))
       .sort((a, b) => String(b.monthKey).localeCompare(String(a.monthKey)));
-  }, [vehicleReports, maintenanceHistory, pastDriverLogs, registrationHistoryList]);
+  }, [vehicleReports, maintenanceHistory, pastDriverLogs, vehicleTripLogs, registrationHistoryList]);
 
   const activeArchiveGroup = useMemo(
     () => archiveMonthGroups.find(g => g.monthKey === selectedArchiveMonth) || null,
@@ -1097,6 +1117,70 @@ export const VehicleDetailModal = () => {
                 )}
               </div>
 
+              {/* Car Trip History Logs (Current Month Only — older months in Archive) */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                    <Route size={13} /> THIS MONTH&apos;S CAR TRIP LOGS &bull; {formatArchiveMonthLabel(currentMonthKey)} ({currentMonthTripLogs.length})
+                  </span>
+                </div>
+                {currentMonthTripLogs.length === 0 ? (
+                  <div style={{ ...specCardStyle, color: 'var(--text-tertiary)', fontSize: '0.82rem' }}>
+                    No trip logs recorded in {formatArchiveMonthLabel(currentMonthKey)}. Previous months are stored in the Archive tab.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {currentMonthTripLogs.map(t => (
+                      <div
+                        key={t.id}
+                        style={{
+                          ...specCardStyle,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          padding: '0.6rem 0.85rem'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0, flex: 1 }}>
+                          <span
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: '50%',
+                              background: 'var(--bg-surface)',
+                              border: '1px solid var(--border-light)',
+                              color: 'var(--text-secondary)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              flexShrink: 0
+                            }}
+                          >
+                            {getInitials(t.driverName)}
+                          </span>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                              {tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}
+                            </div>
+                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                              {t.driverName} &bull; {t.inputMode === 'ODOMETER' ? 'Odometer' : 'Route'}{t.notes ? ` • ${t.notes}` : ''}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                          <span className="badge badge-ok">{Number(t.distanceKm).toLocaleString()} km</span>
+                          <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                            {formatDate(t.date)}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Past Driver Assignments & Dispatch Log (Current Month) */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
@@ -1489,6 +1573,11 @@ export const VehicleDetailModal = () => {
                                   {group.drivers.length} Driver History
                                 </span>
                               )}
+                              {group.trips.length > 0 && (
+                                <span className="badge badge-muted" style={{ fontSize: '0.66rem' }}>
+                                  {group.trips.length} Trip {group.trips.length === 1 ? 'Log' : 'Logs'}
+                                </span>
+                              )}
                               {group.paperwork.length > 0 && (
                                 <span className="badge badge-muted" style={{ fontSize: '0.66rem' }}>
                                   {group.paperwork.length} Paperwork
@@ -1667,6 +1756,63 @@ export const VehicleDetailModal = () => {
                               </span>
                               <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
                                 {log.date}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Categorized Section 2B: Car Trip History Logs */}
+                  {activeArchiveGroup.trips.length > 0 && (
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                        <Route size={13} /> CAR TRIP HISTORY LOGS ({activeArchiveGroup.trips.length})
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                        {activeArchiveGroup.trips.map(t => (
+                          <div
+                            key={t.id}
+                            style={{
+                              ...specCardStyle,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              padding: '0.6rem 0.85rem'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0, flex: 1 }}>
+                              <span
+                                style={{
+                                  width: '32px',
+                                  height: '32px',
+                                  borderRadius: '50%',
+                                  background: 'var(--bg-surface)',
+                                  border: '1px solid var(--border-light)',
+                                  color: 'var(--text-secondary)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  flexShrink: 0
+                                }}
+                              >
+                                {getInitials(t.driverName)}
+                              </span>
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                                  {tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}
+                                </div>
+                                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                                  {t.driverName} &bull; {t.inputMode === 'ODOMETER' ? 'Odometer' : 'Route'}{t.notes ? ` • ${t.notes}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                            <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                              <span className="badge badge-ok">{Number(t.distanceKm).toLocaleString()} km</span>
+                              <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-tertiary)', marginTop: '2px' }}>
+                                {formatDate(t.date)}
                               </div>
                             </div>
                           </div>

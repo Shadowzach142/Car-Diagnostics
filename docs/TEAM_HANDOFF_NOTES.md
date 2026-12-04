@@ -50,7 +50,7 @@ The system enforces a strict 3-role operational separation (currently switchable
   - Director cannot mark a work order `Done` directly (prompts to switch to the assigned mechanic).
 - **Reports (`RepairArchive.jsx`) & Archive (`ArchiveHub.jsx`):**
   - **Reports:** Displays **current-month** service/repair reports and printable vouchers (`ReceiptVoucherModal.jsx`) with file/photo attachments.
-  - **Archive (Director only):** Dedicated main sidebar tab with 4 top-level categories (`Reports Archive`, `Maintenance History`, `Driver History`, `Paperwork History`) organized into `Month of <Month Year>` folders.
+  - **Archive (Director only):** Dedicated main sidebar tab with 5 top-level categories (`Reports Archive`, `Maintenance History`, `Driver History`, **`Trip Logs`**, `Paperwork History`) organized into `Month of <Month Year>` folders. Under **Trip Logs**, Directors review fleet-wide driver trips by month with department/vehicle/branch filters, Top Drivers & Vehicles summaries, formula-safe CSV export, print, and audited deletion. Inside **Car Profiling** (`VehicleDetailModal.jsx`), only the current month's car trip logs show in Driver History; prior months live in Archive.
 - **Editables (`EditablesConfig.jsx`):**
   - Manages configurable dropdown lists (`departments`, `jobTitles`, `employeeClassifications`, `vehicleClassifications`, `serviceCategories`, `serviceTasksByCategory`, `mechanics`, `diagnosticTypes`) and `branches` (Stations), with automatic rename cascading across existing records.
 
@@ -82,7 +82,7 @@ Switch to it from the top-right profile menu (**Authorized Driver**, then pick t
 
 **Low-effort trip logging (`LogTripModal.jsx`):** when opened from a vehicle's **Log trip** button, that vehicle is locked in a compact header strip (no re-selection). Distance is entered via **Common route** (separate **From** and **To** dropdowns from `TRIP_PLACES` — Kidapawan, Matalam, Makilala, Antipas, Magpet, M'lang, Kabacan, Midsayap, Carmen, Cotabato City, Davao City — with a **Round trip ×2 / One way** toggle) or **Custom (Odometer)** (optional From/To + **Odometer start / end** range, with start pre-filled from the vehicle's current odometer). Recent routes appear as one-tap chips. Saving advances the vehicle odometer, so **Ongoing Health** countdowns stay accurate.
 
-> Not built yet (open question in [BACKEND_READINESS.md §10](BACKEND_READINESS.md)): a Director-side page to review all drivers' trip logs.
+> **Director review:** consolidated into **Archive → Trip Logs** (`ArchiveHub.jsx`, organized by monthly folders with department/vehicle filters, top-driver/vehicle summaries, CSV export, print, and delete) and inside each car's profile (`VehicleDetailModal.jsx`, showing current-month trips in Driver History and prior months in Archive).
 
 ---
 

@@ -50,7 +50,7 @@ COTELCO/
         ├── OngoingHealth.jsx                # tab: health      (label: Ongoing Health)
         ├── MaintenanceHub.jsx               # tab: maintenance (label: Maintenance — 3-column Kanban)
         ├── RepairArchive.jsx                # tab: auditing    (label: Reports — current month)
-        ├── ArchiveHub.jsx                   # tab: archive     (label: Archive — monthly categorized folders)
+        ├── ArchiveHub.jsx                   # tab: archive     (label: Archive — monthly folders incl. Trip Logs)
         ├── EditablesConfig.jsx              # tab: editables   (Editables: Departments, Titles, Stations, Classifications)
         ├── MechanicProfile.jsx              # tab: profile     (label: My Profile — License + My Archive for Mechanic)
         ├── common/                          # VehicleSelect.jsx, PersonnelPickerModal.jsx, DateRangeCalendarModal.jsx
@@ -110,8 +110,10 @@ COTELCO/
   - **Add Car to Maintenance (`NewWorkOrderModal.jsx`)**: Category-filtered task dropdown (`serviceTasksByCategory[category]`) plus an `Other` custom input option, `PersonnelPickerField` specialist selector, `DateRangeCalendarField` schedule picker, and next interval setting (KM / Date) without financial clutter.
 - **Reports (`RepairArchive.jsx` & `AddLedgerModal.jsx`), Archive (`ArchiveHub.jsx`), & Mechanic Profile (`MechanicProfile.jsx`)**:
   - **Reports**: Current-month outside shop and in-house motorpool service/repair reports with photo attachments (`MECHANIC` scoped to own reports/assigned work orders).
-  - **Archive (`DIRECTOR`)**: Categorized monthly folders (`Reports Archive`, `Maintenance History`, `Driver History`, `Paperwork History`).
+  - **Archive (`DIRECTOR`)**: Categorized monthly folders (`Reports Archive`, `Maintenance History`, `Driver History`, **`Trip Logs`**, `Paperwork History`). Under **Trip Logs**, Directors browse monthly trip folders, filter by vehicle/department/branch + global search, view Top 5 Drivers & Vehicles per month, export formula-safe CSV / Print, inspect linked profiles, or delete a trip (`deleteTripLog` with audit entry).
   - **My Profile (`MECHANIC`)**: Clean header with `Edit Profile` only (no tab redirects), Driver's License tracking card + edit fields (`updateMechanicProfile`), current-month `Recent Reports`, and a **`My Archive`** tab organizing the mechanic's own reports and maintenance history by month.
+- **Car Profile (`VehicleDetailModal.jsx`)**:
+  - **Driver History** tab shows currently authorized drivers plus **only the current month's** Car Trip Logs and Dispatch Logs; previous months' trip logs are organized by month in the vehicle's **Archive** tab.
 
 ### Modal System & Mandatory Modern Interactive Pickers
 - Modals are all mounted once in `App.jsx`; each renders `null` unless `modalType` (from `FleetContext`) matches its key. Open with `setModalType('<key>')`, close with `setModalType(null)`. Target records are passed via `selectedVehicle`, `selectedDriver`, or `selectedBooking`.
