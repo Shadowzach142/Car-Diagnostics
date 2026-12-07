@@ -562,6 +562,8 @@ ul { list-style: none; }
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 1.1rem 1.2rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-title {
@@ -767,6 +769,13 @@ ul { list-style: none; }
   box-shadow: var(--shadow-card);
 }
 
+.table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .data-table { width: 100%; border-collapse: collapse; text-align: left; }
 
 .data-table th {
@@ -806,6 +815,11 @@ ul { list-style: none; }
 }
 
 /* Compact 2-Line Vehicle Cell */
+.profiling-table-vehicle-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
 .vehicle-cell {
   display: flex;
   flex-direction: column;
@@ -912,8 +926,10 @@ ul { list-style: none; }
 
 .alert-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.85rem;
+  row-gap: 0.45rem;
   padding: 0.7rem 0.4rem;
   border-bottom: 1px solid var(--bg-hover);
 }
@@ -2364,6 +2380,12 @@ html.high-contrast .calendar-title-text {
 }
 
 @media (max-width: 768px) {
+  .profiling-table-vehicle-cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
   .modern-layout-container {
     flex-direction: row;
   }
@@ -2678,9 +2700,14 @@ html.high-contrast .calendar-title-text {
     flex: 1;
     min-width: 0;
     justify-content: center;
-    padding: 0 0.55rem;
-    font-size: 0.78rem;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    row-gap: 0.1rem;
+    column-gap: 0.25rem;
+    padding: 0.3rem 0.45rem;
+    font-size: 0.76rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 }
 

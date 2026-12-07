@@ -407,15 +407,19 @@ export const MechanicProfile = () => {
             setSelectedArchiveMonth(null);
           }}
           style={{
-            height: '34px',
-            padding: '0 0.95rem',
+            minHeight: '34px',
+            padding: '0.25rem 0.95rem',
             borderRadius: '7px',
             border: 'none',
             background: profileTab === 'overview' ? '#1E293B' : 'transparent',
             color: profileTab === 'overview' ? '#FFFFFF' : 'var(--text-secondary)',
             fontWeight: 700,
             fontSize: '0.8rem',
-            cursor: 'pointer'
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center'
           }}
         >
           Overview &amp; This Month
@@ -426,8 +430,8 @@ export const MechanicProfile = () => {
           aria-selected={profileTab === 'archive'}
           onClick={() => setProfileTab('archive')}
           style={{
-            height: '34px',
-            padding: '0 0.95rem',
+            minHeight: '34px',
+            padding: '0.25rem 0.95rem',
             borderRadius: '7px',
             border: 'none',
             background: profileTab === 'archive' ? '#1E293B' : 'transparent',
@@ -437,6 +441,8 @@ export const MechanicProfile = () => {
             cursor: 'pointer',
             display: 'inline-flex',
             alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
             gap: '0.4rem'
           }}
         >
@@ -488,7 +494,7 @@ export const MechanicProfile = () => {
                   )}
                 </div>
 
-                <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                <div className="alert-main" style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <div className="alert-top">
                     <strong>{wo.plateNo || v?.plateNo || '—'}</strong>
                     <span className="muted">&bull; {wo.vehicleCode}</span>
@@ -499,7 +505,7 @@ export const MechanicProfile = () => {
                   </div>
                 </div>
 
-                <span className={`badge ${isDone ? 'badge-ok' : 'badge-warn'}`} style={{ flexShrink: 0 }}>
+                <span className={`badge ${isDone ? 'badge-ok' : 'badge-warn'}`} style={{ flexShrink: 0, marginLeft: 'auto', whiteSpace: 'nowrap' }}>
                   {isDone ? (
                     <><CheckCircle2 size={12} style={{ marginRight: 4, verticalAlign: '-1px' }} />Completed</>
                   ) : (
@@ -551,7 +557,7 @@ export const MechanicProfile = () => {
                     />
                   </div>
 
-                  <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="alert-main" style={{ flex: '1 1 220px', minWidth: 0 }}>
                     <div className="alert-top">
                       <strong>{v.plateNo || v.code}</strong>
                       <span className="muted">&bull; {v.code}</span>
@@ -563,7 +569,7 @@ export const MechanicProfile = () => {
                     </div>
                   </div>
 
-                  <span className={`badge ${v.status === 'ACTIVE' ? 'badge-ok' : 'badge-warn'}`} style={{ flexShrink: 0 }}>
+                  <span className={`badge ${v.status === 'ACTIVE' ? 'badge-ok' : 'badge-warn'}`} style={{ flexShrink: 0, marginLeft: 'auto', whiteSpace: 'nowrap' }}>
                     {v.status === 'IN-SHOP' ? 'In Maintenance' : v.status}
                   </span>
                 </div>
@@ -590,7 +596,7 @@ export const MechanicProfile = () => {
           ) : (
             myRecentReports.map((r, idx) => (
               <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '12px' }}>
-                <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                <div className="alert-main" style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <div className="alert-top">
                     <strong>{r.plateNo || r.vehicleCode}</strong>
                     <span className="muted">&bull; {r.vehicleCode}</span>
@@ -600,7 +606,7 @@ export const MechanicProfile = () => {
                     {r.serviceType} &bull; {r.date} &bull; {r.facility}
                   </div>
                 </div>
-                <span className="badge badge-ok" style={{ flexShrink: 0 }}>
+                <span className="badge badge-ok" style={{ flexShrink: 0, marginLeft: 'auto', whiteSpace: 'nowrap' }}>
                   {r.fileName ? r.fileName : 'Logged'}
                 </span>
               </div>
