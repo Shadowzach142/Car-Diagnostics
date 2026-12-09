@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VELO X — Fleet &amp; Generator Operations Platform | Powering Cotabato</title>
+  <meta
+    name="description"
+    content="VELO X is the centralized fleet and power generator operations platform for electric cooperatives—uniting vehicle profiling, diagnostic health countdowns, driver safety, maintenance Kanban, and audited archives."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- Single semantic navigation tree adapting dynamically via ResizeObserver + Popover API -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner container">
+      <a class="site-logo" href="#hero" aria-label="VELO X Home">
+        <span class="velo-wordmark">VELO</span>
+        <svg class="velo-mark" width="38" height="34" viewBox="0 0 64 56" fill="none" aria-hidden="true">
+          <path d="M10 8L28 28L10 48H21L34 33L47 48H58L39 28L57 8H46L34 22L21 8H10Z" fill="url(#velox-grad)" />
+          <path d="M23 28C23 21.9 27.9 17 34 17C38.4 17 42.2 19.6 44 23.3" stroke="#D4ED31" stroke-width="3.2" stroke-linecap="round" />
+          <path d="M34 28L41 21" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="34" cy="28" r="2.8" fill="#D4ED31" />
+          <path d="M51 22L46 31H52L48 41L58 29H52L56 22H51Z" fill="#FBBF24" />
+          <defs>
+            <linearGradient id="velox-grad" x1="10" y1="8" x2="58" y2="48" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38BDF8" />
+              <stop offset="1" stop-color="#0EA5E9" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="20" y2="17" />
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#capabilities" class="nav-link">Capabilities</a></li>
+          <li><a href="#assets" class="nav-link">Cars &amp; Generators</a></li>
+          <li><a href="#tour" class="nav-link">Product Tour</a></li>
+          <li><a href="#roles" class="nav-link">Roles</a></li>
+          <li><a href="#workflow" class="nav-link">Architecture</a></li>
+          <li class="nav-cta-item">
+            <a href="#cta" class="btn btn-primary btn-sm">Launch Workspace</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ================================================================
+         1. HERO SECTION (Dark slate precision + Desktop & Mobile UI Showcase)
+         ================================================================ -->
+    <section class="hero" id="hero">
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <div class="eyebrow-pill">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>VELO X &bull; Powering Cotabato Fleet Operations</span>
+          </div>
+
+          <h1 class="hero-title">
+            Built for utility fleets that can&rsquo;t afford <span class="text-lime">operational downtime.</span>
+          </h1>
+
+          <p class="hero-lead">
+            VELO X unifies every cooperative vehicle, bucket truck, patrol motorcycle, and power generator into one real-time command center—connecting vehicle health diagnostics, driver safety &amp; licensing, Kanban maintenance, and monthly audit archives.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#tour" class="btn btn-primary">Explore Interactive Tour</a>
+            <a href="#capabilities" class="btn btn-ghost-light">See Core Modules</a>
+          </div>
+
+          <dl class="hero-stats">
+            <div class="hero-stat">
+              <dt>Operational Roles</dt>
+              <dd>3 Scoped Views</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>Asset Coverage</dt>
+              <dd>Cars &amp; Generators</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>Expiry Monitoring</dt>
+              <dd>LTO, GSIS &amp; Licenses</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Real Desktop + Real Mobile App Showcase (replacing static clipart) -->
+        <div class="hero-devices">
+          <div class="device-laptop">
+            <div class="laptop-topbar">
+              <div class="window-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="laptop-url mono">velox.cotelco.ops / dashboard</span>
+              <span class="status-chip">LIVE</span>
+            </div>
+            <div class="laptop-screen">
+              <img
+                src="./assets/desktop-dashboard.png"
+                alt="VELO X Operations Director desktop dashboard showing vehicle health alerts, maintenance pipeline, expiry alerts, and fleet readiness"
+                width="1560"
+                height="920"
+                fetchpriority="high"
+                decoding="async"
+              />
+            </div>
+          </div>
+
+          <div class="device-phone">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <div class="phone-screen">
+              <img
+                src="./assets/mobile-driver.png"
+                alt="VELO X mobile driver dashboard displaying trip logging shortcuts, authorized vehicle availability, and license validity"
+                width="390"
+                height="844"
+                decoding="async"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizon kinetic stripe inspired by enterprise engineering systems -->
+      <div class="kinetic-bands" aria-hidden="true">
+        <span class="band band-lime"></span>
+        <span class="band band-cyan"></span>
+        <span class="band band-amber"></span>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         2. 6 CORE CAPABILITIES (Complete descriptions & explanations)
+         ================================================================ -->
+    <section class="section section-light" id="capabilities">
+      <div class="container">
+        <div class="section-head reveal-item">
+          <span class="section-kicker">Core Platform Modules</span>
+          <h2 class="section-title">Everything required to keep crews moving and units compliant</h2>
+          <p class="section-sub">
+            Designed around Cotabato Electric Cooperative (COTELCO) motorpool operations across district sub-offices—eliminating spreadsheets, missed oil changes, and expired registrations.
+          </p>
+        </div>
+
+        <div class="cap-grid">
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-blue" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2" />
+                <circle cx="6.5" cy="16.5" r="2.5" />
+                <circle cx="16.5" cy="16.5" r="2.5" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">01 &bull; Assets</span>
+              <h3>Fleet Management &amp; Profiling</h3>
+            </div>
+            <p>
+              Centralizes oversight of all cooperative vehicles and power generators—tracking plate numbers, fleet codes, VIN/engine serials, district custody, live status (Active, In-Shop, Offline), and bidirectional operator clearance.
+            </p>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-lime" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">02 &bull; Diagnostics</span>
+              <h3>Vehicle Health &amp; Diagnostics</h3>
+            </div>
+            <p>
+              Monitors engine oil change countdowns, brake fluid intervals, battery &amp; alternator condition, and dielectric boom safety schedules—combining odometer mileage (km) and calendar thresholds to flag mechanical risks early.
+            </p>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-green" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="2" />
+                <path d="M12 14v8M12 2v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">03 &bull; Workforce</span>
+              <h3>Driver Safety &amp; Trip Tracking</h3>
+            </div>
+            <p>
+              Protects field operations by tracking LTO license restriction codes &amp; 90-day expiry alerts, strictly authorizing qualified drivers per unit, and capturing low-effort trip mileage routes (From/To or Odometer) to sync live health metrics.
+            </p>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-amber" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">04 &bull; Scheduling</span>
+              <h3>Maintenance &amp; Calendar Scheduler</h3>
+            </div>
+            <p>
+              Organizes preventive servicing, drag-and-drop multi-day dispatch bookings, and expiry dates in one visual calendar—paired with a 3-column <strong>For Maintenance &rarr; Under Maintenance &rarr; Done</strong> Kanban board.
+            </p>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-red" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">05 &bull; Field Ops</span>
+              <h3>Incident &amp; Service Reporting</h3>
+            </div>
+            <p>
+              Captures breakdowns, roadside tire/damage incidents, in-house motorpool repairs, and outside shop service reports with photo/PDF attachments and itemized replacement parts so mechanics and directors act fast.
+            </p>
+          </article>
+
+          <article class="cap-card reveal-item">
+            <div class="cap-icon tone-slate" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </div>
+            <div class="cap-meta">
+              <span class="cap-tag">06 &bull; Compliance</span>
+              <h3>Vehicle History &amp; Monthly Archive</h3>
+            </div>
+            <p>
+              Maintains a permanent, structured record of past repairs, maintenance lifecycles, driver assignments, fleet-wide trip logs, and GSIS insurance / LTO OR-CR renewals—organized automatically into monthly archive folders with CSV &amp; print exports.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         3. ASSET COVERAGE: CARS & GENERATORS (Image 1 checklist expanded)
+         ================================================================ -->
+    <section class="section section-subtle" id="assets">
+      <div class="container">
+        <div class="section-head reveal-item">
+          <span class="section-kicker">Dual-Asset Readiness</span>
+          <h2 class="section-title">Engineered for both utility <span class="underline-lime">Cars</span> and power <span class="underline-lime">Generators</span></h2>
+          <p class="section-sub">
+            Whether tracking a 16m high-reach bucket truck running daily feeder routes or a standby substation generator logged by runtime hours, VELO X tracks every service cycle cleanly.
+          </p>
+        </div>
+
+        <div class="asset-grid">
+          <article class="asset-card reveal-item">
+            <div class="asset-header">
+              <span class="check-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Utility Vehicles &amp; Fleet Cars
+              </span>
+              <span class="asset-subtag mono">KM + CALENDAR</span>
+            </div>
+            <h3>Aerial Bucket Trucks, Pickups, Vans &amp; Patrol Bikes</h3>
+            <p>
+              Built for Kidapawan HQ and district sub-offices (Midsayap, Kabacan, Makilala). Track exact odometer mileage, dielectric boom certification ratings, tire/brake service history, OR/CR &amp; GSIS insurance expirations, and authorized driver access.
+            </p>
+            <ul class="spec-checklist">
+              <li>Automatic odometer updates whenever a driver logs a trip</li>
+              <li>Dielectric high-pot &amp; hydraulic boom interval tracking</li>
+              <li>Multi-branch custody assignments across district substations</li>
+            </ul>
+          </article>
+
+          <article class="asset-card reveal-item">
+            <div class="asset-header">
+              <span class="check-badge check-amber">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                Power Generators &amp; Equipment
+              </span>
+              <span class="asset-subtag mono">OPERATING HOURS + DATE</span>
+            </div>
+            <h3>Mobile &amp; Stationary Substation Generator Sets</h3>
+            <p>
+              Generator health is driven by runtime hours and calendar intervals rather than highway kilometers. VELO X tracks PTO/operating hours, oil &amp; coolant servicing, load-bank checks, battery voltage health, and fuel logs in the same platform.
+            </p>
+            <ul class="spec-checklist">
+              <li>Engine &amp; operating hours meter alongside calendar due dates</li>
+              <li>Preventive oil, filter, fuel-line &amp; battery replacement logs</li>
+              <li>Full repair voucher &amp; parts replacement audit trail per unit</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         4. INTERACTIVE PRODUCT TOUR (WCAG-compliant Tabbed Walkthrough)
+         ================================================================ -->
+    <section class="section section-light" id="tour">
+      <div class="container">
+        <div class="section-head reveal-item">
+          <span class="section-kicker">Inside VELO X</span>
+          <h2 class="section-title">Explore the live operational workspace</h2>
+          <p class="section-sub">
+            Switch between modules below to inspect how operations directors, mechanics, and drivers coordinate daily fleet readiness.
+          </p>
+        </div>
+
+        <div class="tour-tabs-shell reveal-item">
+          <div class="tablist-wrap">
+            <div class="tour-tablist" focusgroup="tablist nomemory" aria-label="VELO X workspace modules">
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-dash" aria-controls="tour-panel-dash" aria-selected="true" focusgroupstart>Command Dashboard</button>
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-prof" aria-controls="tour-panel-prof" aria-selected="false">Car Profiling</button>
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-health" aria-controls="tour-panel-health" aria-selected="false">Vehicle Health</button>
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-maint" aria-controls="tour-panel-maint" aria-selected="false">Maintenance Kanban</button>
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-cal" aria-controls="tour-panel-cal" aria-selected="false">Schedule Calendar</button>
+              <button type="button" role="tab" class="tour-tab" id="tab-btn-arch" aria-controls="tour-panel-arch" aria-selected="false">Archive &amp; Trip Logs</button>
+            </div>
+          </div>
+
+          <div class="tour-panels">
+            <!-- Panel 1 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-dash" aria-labelledby="tab-btn-dash" tabindex="0">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Operations Command Center</span>
+                  <h3>Spot every critical alert in one view</h3>
+                  <p>
+                    Real-time KPIs surface overdue preventive health trackers, active in-shop maintenance jobs, and an unavoidable red Document &amp; License Expiry alert card whenever LTO registrations, GSIS policies, or employee licenses need renewal.
+                  </p>
+                  <ul class="panel-points">
+                    <li>1-click jump to Vehicle Health, In Maintenance, or Expiry queues</li>
+                    <li>Live availability donut chart across Active, In-Shop &amp; Offline units</li>
+                    <li>Dedicated 4-panel all-at-once Dashboard for Assigned Mechanics</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/desktop-dashboard.png"
+                    alt="VELO X Command Dashboard showing KPI metrics and fleet readiness donut"
+                    loading="lazy"
+                    width="1560"
+                    height="920"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <!-- Panel 2 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-prof" aria-labelledby="tab-btn-prof" hidden="until-found">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Asset Master Dossier</span>
+                  <h3>Complete vehicle specs, paperwork &amp; clearances</h3>
+                  <p>
+                    Every car card leads with its plate number, year, fleet code, station assignment, authorized personnel avatars, and live Insurance / LTO registration badges—opening into a full 5-tab vehicle dossier.
+                  </p>
+                  <ul class="panel-points">
+                    <li>Instant Manage Access directory to grant or revoke driver clearance</li>
+                    <li>Current-month Car Trip Logs vs. historical monthly Archive tabs</li>
+                    <li>Inline Insurance &amp; OR/CR renewal logging with multi-year history</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/tab-profiling.png"
+                    alt="VELO X Car Profiling view with asset cards and compliance badges"
+                    loading="lazy"
+                    fetchpriority="low"
+                    width="1280"
+                    height="800"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <!-- Panel 3 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-health" aria-labelledby="tab-btn-health" hidden="until-found">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Preventive Diagnostics</span>
+                  <h3>Never miss an oil change, brake check, or dielectric test</h3>
+                  <p>
+                    Track every unit by odometer mileage (<strong>KM</strong>), target calendar date (<strong>DATE</strong>), or whichever threshold arrives first (<strong>BOTH</strong>). Color-coded progress bars alert crews before components fail in the field.
+                  </p>
+                  <ul class="panel-points">
+                    <li>Overdue and Service Soon alerts automatically notify the Director</li>
+                    <li>Direct 1-click &ldquo;To Maintenance&rdquo; pre-fills a scheduled work order</li>
+                    <li>Read-only fleet visibility for mechanics; full edit control for directors</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/tab-health.png"
+                    alt="VELO X Vehicle Health screen showing change oil and brake pad progress bars"
+                    loading="lazy"
+                    fetchpriority="low"
+                    width="1280"
+                    height="800"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <!-- Panel 4 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-maint" aria-labelledby="tab-btn-maint" hidden="until-found">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Workshop Pipeline</span>
+                  <h3>3-stage Kanban with extra-parts diagnostic sync</h3>
+                  <p>
+                    Move repairs transparently through <strong>For Maintenance &rarr; Under Maintenance &rarr; Done</strong>. Mechanics check off tasks, log unexpected extra work (like tire or battery swaps), and set the next service interval on completion.
+                  </p>
+                  <ul class="panel-points">
+                    <li>Additional work items automatically reset matching Vehicle Health timers</li>
+                    <li>Scheduled vs. Unscheduled badges sync cleanly with the Calendar</li>
+                    <li>Completed orders generate printable Service Reports in 1 click</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/tab-maintenance.png"
+                    alt="VELO X Maintenance Kanban board with three columns"
+                    loading="lazy"
+                    fetchpriority="low"
+                    width="1280"
+                    height="800"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <!-- Panel 5 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-cal" aria-labelledby="tab-btn-cal" hidden="until-found">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Timetable &amp; Expiries</span>
+                  <h3>Drag-and-drop scheduling with expiry-only isolation</h3>
+                  <p>
+                    View dispatches, maintenance bays, and compliance expirations in Month, Week, or Day views. Drag any event across days while preserving multi-day spans, and toggle <strong>Expiry Dates Only</strong> to audit upcoming renewals.
+                  </p>
+                  <ul class="panel-points">
+                    <li>Mechanic schedule updates emit detailed before/after diff notifications</li>
+                    <li>Red cell highlighting pinpoints Insurance, LTO, and License deadlines</li>
+                    <li>Drivers view read-only availability for their cleared vehicles</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/tab-calendar.png"
+                    alt="VELO X Calendar showing dispatches, maintenance blocks, and red expiry highlights"
+                    loading="lazy"
+                    fetchpriority="low"
+                    width="1280"
+                    height="800"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <!-- Panel 6 -->
+            <div class="tour-panel" role="tabpanel" id="tour-panel-arch" aria-labelledby="tab-btn-arch" hidden="until-found">
+              <div class="tour-panel-inner">
+                <div class="tour-panel-info">
+                  <span class="panel-badge">Audit-Ready History</span>
+                  <h3>Monthly folders uniting reports, maintenance, and trip logs</h3>
+                  <p>
+                    Keep daily operational views clean by keeping current-month items up front while automatically organizing past Reports, Maintenance History, Driver Clearances, Fleet Trip Logs, and Paperwork into monthly folders.
+                  </p>
+                  <ul class="panel-points">
+                    <li>Top 5 Drivers &amp; Top 5 Vehicles mileage leaderboard per month</li>
+                    <li>Department, vehicle, branch, and global search filtering</li>
+                    <li>Formula-safe CSV export &amp; clean print mode for NEA compliance audits</li>
+                  </ul>
+                </div>
+                <figure class="tour-shot">
+                  <img
+                    src="./assets/tab-archive.png"
+                    alt="VELO X Monthly Archive showing Trip Logs category and folders"
+                    loading="lazy"
+                    fetchpriority="low"
+                    width="1280"
+                    height="800"
+                  />
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         5. THREE OPERATIONAL ROLES
+         ================================================================ -->
+    <section class="section section-dark" id="roles">
+      <div class="container">
+        <div class="section-head reveal-item">
+          <span class="section-kicker kicker-light">Built for Every Seat in the Cooperative</span>
+          <h2 class="section-title text-white">Three specialized roles. Zero interface clutter.</h2>
+          <p class="section-sub sub-light">
+            Each user sees only the tools, vehicles, and approvals required for their job—from the Operations Director&rsquo;s desk to the motorpool floor and the driver&rsquo;s seat.
+          </p>
+        </div>
+
+        <div class="roles-grid">
+          <article class="role-card reveal-item">
+            <div class="role-top">
+              <span class="role-badge">Full Oversight</span>
+              <h3>Operations Director</h3>
+            </div>
+            <p class="role-desc">
+              Manages vehicle profiling, department employee clearances, preventive diagnostic thresholds, work order creation, editables cascade configuration, and fleet-wide monthly archives.
+            </p>
+            <ul class="role-list">
+              <li>Approve &amp; monitor all 8 cooperative departments</li>
+              <li>Renew GSIS insurance, LTO OR/CR, &amp; driver licenses</li>
+              <li>Audit fleet-wide trip mileage &amp; repair vouchers</li>
+            </ul>
+          </article>
+
+          <article class="role-card reveal-item">
+            <div class="role-top">
+              <span class="role-badge badge-cyan">Motorpool</span>
+              <h3>Assigned Mechanic</h3>
+            </div>
+            <p class="role-desc">
+              Starts on a 2&times;2 at-a-glance Dashboard showing active Maintenance Queue, Upcoming Schedules, Vehicle Health across all units, and Done &amp; Recent Reports.
+            </p>
+            <ul class="role-list">
+              <li>Advance Kanban jobs &amp; record unexpected extra parts</li>
+              <li>Propose calendar schedules (auto-notifies Director)</li>
+              <li>Track personal LTO license &amp; monthly file archive</li>
+            </ul>
+          </article>
+
+          <article class="role-card reveal-item">
+            <div class="role-top">
+              <span class="role-badge badge-lime">Field Ready</span>
+              <h3>Authorized Driver</h3>
+            </div>
+            <p class="role-desc">
+              Strictly scoped 5-tab mobile-first view showing only cleared vehicles, live availability badges, read-only schedule calendar, own license card, and 3-tap trip logging.
+            </p>
+            <ul class="role-list">
+              <li>Log trips via From/To dropdowns or Odometer range</li>
+              <li>1-tap &ldquo;Repeat last trip&rdquo; eliminates repetitive entry</li>
+              <li>Export personal monthly mileage logs to CSV</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         6. WORKFLOW & ENTERPRISE ARCHITECTURE
+         ================================================================ -->
+    <section class="section section-light" id="workflow">
+      <div class="container">
+        <div class="section-head reveal-item">
+          <span class="section-kicker">End-to-End Lifecycle</span>
+          <h2 class="section-title">How VELO X keeps every loop closed</h2>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card reveal-item">
+            <span class="step-num mono">01</span>
+            <h3>Register &amp; Authorize</h3>
+            <p>Profile each vehicle or generator with plate/asset specs, set expiry dates, and grant driving clearance only to employees with valid license codes.</p>
+          </li>
+          <li class="step-card reveal-item">
+            <span class="step-num mono">02</span>
+            <h3>Drive &amp; Monitor Health</h3>
+            <p>Drivers log trips in seconds, advancing the unit&rsquo;s live odometer. Vehicle Health automatically recalculates remaining km until oil, brake, or safety checks come due.</p>
+          </li>
+          <li class="step-card reveal-item">
+            <span class="step-num mono">03</span>
+            <h3>Schedule &amp; Service</h3>
+            <p>Assign mechanics in one click. Calendar entries sync with the Maintenance Kanban, and completing service automatically resets diagnostics back to 100%.</p>
+          </li>
+          <li class="step-card reveal-item">
+            <span class="step-num mono">04</span>
+            <h3>Report &amp; Archive</h3>
+            <p>Service vouchers, attached receipts, parts replaced, and trip logs flow automatically into current-month Reports and permanent monthly Archive folders.</p>
+          </li>
+        </ol>
+
+        <div class="arch-callout reveal-item">
+          <div>
+            <span class="cap-tag">Enterprise Ready</span>
+            <h3>Architected for Express.js + Microsoft SQL Server</h3>
+            <p>
+              Built on normalized relational data contracts (<code>dbo.Vehicles</code>, <code>dbo.Employees</code>, <code>dbo.VehicleDiagnostics</code>, <code>dbo.WorkOrders</code>, <code>dbo.TripLogs</code>, <code>dbo.AuditLogs</code>) so deployment into on-premise or cloud SQL Server environments requires zero UI redesign.
+            </p>
+          </div>
+          <div class="arch-pills">
+            <span class="arch-pill">3-Role RBAC Scoping</span>
+            <span class="arch-pill">Append-Only Audit Trail</span>
+            <span class="arch-pill">Mobile-First 360px+ UI</span>
+            <span class="arch-pill">CSV &amp; Print Reports</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         7. CALL TO ACTION
+         ================================================================ -->
+    <section class="cta-section" id="cta">
+      <div class="container cta-box reveal-item">
+        <div>
+          <span class="eyebrow-pill pill-cta">COTELCO Fleet Operations</span>
+          <h2>Ready to modernize fleet &amp; generator readiness?</h2>
+          <p>
+            Launch the live VELO X workspace locally or coordinate with the engineering team for Express.js &amp; SQL Server rollout across all Cotabato branches.
+          </p>
+        </div>
+        <div class="cta-actions">
+          <a href="../index.html" class="btn btn-primary">Open VELO X App</a>
+          <a href="#tour" class="btn btn-ghost-light">Review Modules</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="velo-wordmark footer-logo">VELO <strong class="text-lime">X</strong></span>
+        <span class="footer-dot" aria-hidden="true">&bull;</span>
+        <span>Fleet Management System</span>
+        <span class="footer-dot" aria-hidden="true">&bull;</span>
+        <span>Powering Cotabato</span>
+      </div>
+      <div class="footer-links">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#assets">Cars &amp; Generators</a>
+        <a href="#tour">Product Tour</a>
+        <a href="#roles">Roles</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

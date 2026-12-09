@@ -28,6 +28,7 @@ COTELCO/
 ├── AGENTS.md / RULEBOOK.md      # Rule books (always keep both in sync)
 ├── docs/
 │   └── BACKEND_READINESS.md     # Express.js + MS SQL Server API contract & reference DDL (planning only)
+├── landing/                     # Standalone responsive VELO X product landing page (index.html, styles.css, app.js, assets/)
 ├── index.html, vite.config.js, package.json
 ├── public/vehicles/*.jpg        # Vehicle photographs (referenced by ImageUrl)
 └── src/
