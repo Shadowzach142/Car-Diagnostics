@@ -624,7 +624,7 @@ export const VehicleProfiling = () => {
                     return (
                       <tr key={v.id}>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <div className="profiling-table-vehicle-cell">
                             <img
                               src={img}
                               alt={v.code}

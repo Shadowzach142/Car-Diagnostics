@@ -326,18 +326,51 @@ export const FleetProvider = ({ children }) => {
     };
   });
 
-  const [activeTab, setActiveTabState] = useState('dashboard');
+  const ALL_TABS = ['dashboard', 'profiling', 'drivers', 'bookings', 'health', 'maintenance', 'auditing', 'archive', 'editables', 'profile'];
   const MECHANIC_TABS = ['dashboard', 'profiling', 'bookings', 'health', 'maintenance', 'auditing', 'profile'];
   const DRIVER_TABS = ['dashboard', 'profiling', 'bookings', 'auditing', 'profile'];
   const allowedTabsForRole = (role) =>
     role === 'MECHANIC' ? MECHANIC_TABS : role === 'DRIVER' ? DRIVER_TABS : null;
+  const resolveTabForRole = (tab, role) => {
+    if (!ALL_TABS.includes(tab)) return 'dashboard';
+    const allowed = allowedTabsForRole(role);
+    if (allowed && !allowed.includes(tab)) return 'dashboard';
+    if (!allowed && tab === 'profile') return 'dashboard';
+    return tab;
+  };
+
+  const [activeTab, setActiveTabState] = useState(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    const hashTab = window.location.hash.replace(/^#/, '');
+    return resolveTabForRole(hashTab, settings.currentRole);
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.history.replaceState({ tab: activeTab }, '', `#${activeTab}`);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = (event) => {
+      const candidate = event.state?.tab || window.location.hash.replace(/^#/, '') || 'dashboard';
+      const resolved = resolveTabForRole(candidate, settings.currentRole);
+      if (resolved !== candidate) {
+        window.history.replaceState({ tab: resolved }, '', `#${resolved}`);
+      }
+      setActiveTabState(resolved);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [settings.currentRole]);
+
   const setActiveTab = (tab) => {
-    const allowed = allowedTabsForRole(settings.currentRole);
-    if (allowed && !allowed.includes(tab)) {
-      setActiveTabState('dashboard');
-      return;
+    const targetTab = resolveTabForRole(tab, settings.currentRole);
+    if (targetTab === activeTab) return;
+    setActiveTabState(targetTab);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ tab: targetTab }, '', `#${targetTab}`);
     }
-    setActiveTabState(tab);
   };
 
   // Driver role scoping (maps to dbo.VehicleAccess joins on the backend)
@@ -777,8 +810,14 @@ export const FleetProvider = ({ children }) => {
     const allowed = allowedTabsForRole(normalizedRole);
     if (allowed && !allowed.includes(activeTab)) {
       setActiveTabState('dashboard');
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
+      }
     } else if (!allowed && activeTab === 'profile') {
       setActiveTabState('dashboard');
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ tab: 'dashboard' }, '', '#dashboard');
+      }
     }
     logAuditEvent('Role Switched', 'SECURITY_AUTH', `Session role changed to ${normalizedRole}`);
   };

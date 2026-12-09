@@ -884,23 +884,25 @@ export const Dashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <div className="segmented" style={{ width: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', maxWidth: '100%' }}>
+              <div className="segmented" style={{ maxWidth: '100%' }}>
                 <button
                   type="button"
                   className={leftTab === 'attention' ? 'active' : ''}
                   onClick={() => setLeftTab('attention')}
-                  style={{ minHeight: '30px', padding: '0 0.65rem', fontSize: '0.76rem' }}
+                  style={{ minHeight: '30px', padding: '0.25rem 0.6rem', fontSize: '0.76rem', gap: '0.25rem' }}
                 >
-                  Alerts &amp; Health ({flagged.length})
+                  <span>Alerts &amp; Health</span>
+                  <span>({flagged.length})</span>
                 </button>
                 <button
                   type="button"
                   className={leftTab === 'maintenance' ? 'active' : ''}
                   onClick={() => setLeftTab('maintenance')}
-                  style={{ minHeight: '30px', padding: '0 0.65rem', fontSize: '0.76rem' }}
+                  style={{ minHeight: '30px', padding: '0.25rem 0.6rem', fontSize: '0.76rem', gap: '0.25rem' }}
                 >
-                  In Maintenance ({activeWorkOrders.length})
+                  <span>In Maintenance</span>
+                  <span>({activeWorkOrders.length})</span>
                 </button>
                 <button
                   type="button"
@@ -908,8 +910,9 @@ export const Dashboard = () => {
                   onClick={() => setLeftTab('expiry')}
                   style={{
                     minHeight: '30px',
-                    padding: '0 0.65rem',
+                    padding: '0.25rem 0.6rem',
                     fontSize: '0.76rem',
+                    gap: '0.25rem',
                     ...(totalUnresolvedExpiryCount > 0
                       ? {
                           background: leftTab === 'expiry' ? '#B91C1C' : '#DC2626',
@@ -920,7 +923,8 @@ export const Dashboard = () => {
                       : {})
                   }}
                 >
-                  Doc &amp; License Expiry ({totalUnresolvedExpiryCount})
+                  <span>Doc &amp; License Expiry</span>
+                  <span>({totalUnresolvedExpiryCount})</span>
                 </button>
               </div>
             </div>
@@ -1000,7 +1004,7 @@ export const Dashboard = () => {
                       <div className="vehicle-cell-sub">{v.makeModel}</div>
                     </div>
 
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {headline}
                       </div>
@@ -1009,45 +1013,47 @@ export const Dashboard = () => {
                       </div>
                     </div>
 
-                    <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
-                      {badgeText}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+                      <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', flexShrink: 0 }}>
+                        {badgeText}
+                      </span>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                      {activeWo ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary btn-go-maintenance"
-                          onClick={() => setActiveTab('maintenance')}
-                          title="Open in Maintenance pipeline"
-                        >
-                          Maintenance
-                          <ArrowRight size={13} className="btn-go-arrow" />
-                        </button>
-                      ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                        {activeWo ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary btn-go-maintenance"
+                            onClick={() => setActiveTab('maintenance')}
+                            title="Open in Maintenance pipeline"
+                          >
+                            Maintenance
+                            <ArrowRight size={13} className="btn-go-arrow" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => {
+                              if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
+                              setActiveTab('health');
+                            }}
+                            title={`Open Vehicle Health for ${v.code}`}
+                          >
+                            <Activity size={13} /> Health
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-sm btn-outline"
                           onClick={() => {
-                            if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
-                            setActiveTab('health');
+                            setSelectedVehicle(v);
+                            setModalType('vehicle-detail');
                           }}
-                          title={`Open Vehicle Health for ${v.code}`}
+                          title={`Inspect profile for ${v.code}`}
                         >
-                          <Activity size={13} /> Health
+                          <Search size={13} /> Profile
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          setSelectedVehicle(v);
-                          setModalType('vehicle-detail');
-                        }}
-                        title={`Inspect profile for ${v.code}`}
-                      >
-                        <Search size={13} /> Profile
-                      </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1092,7 +1098,7 @@ export const Dashboard = () => {
                       <div className="vehicle-cell-sub">{shortPerson(wo.assignedMechanic)}</div>
                     </div>
 
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {wo.type}
                       </div>
@@ -1101,21 +1107,23 @@ export const Dashboard = () => {
                       </div>
                     </div>
 
-                    <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}>
-                      {stage}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+                      <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', flexShrink: 0 }}>
+                        {stage}
+                      </span>
 
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary btn-go-maintenance"
-                      onClick={() => {
-                        if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
-                        setActiveTab('maintenance');
-                      }}
-                    >
-                      Open
-                      <ArrowRight size={13} className="btn-go-arrow" />
-                    </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary btn-go-maintenance"
+                        onClick={() => {
+                          if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                          setActiveTab('maintenance');
+                        }}
+                      >
+                        Open
+                        <ArrowRight size={13} className="btn-go-arrow" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -1169,7 +1177,7 @@ export const Dashboard = () => {
                       <div className="vehicle-cell-sub">{item.sub}</div>
                     </div>
 
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: '0.84rem', color: item.tone === 'expired' ? '#DC2626' : '#B45309' }}>
                         {item.detail}
                       </div>
@@ -1180,36 +1188,38 @@ export const Dashboard = () => {
                       </div>
                     </div>
 
-                    <span
-                      className={`badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}
-                      style={{ whiteSpace: 'nowrap', fontSize: '0.73rem' }}
-                    >
-                      {item.badgeText}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+                      <span
+                        className={`badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}
+                        style={{ whiteSpace: 'nowrap', fontSize: '0.73rem', flexShrink: 0 }}
+                      >
+                        {item.badgeText}
+                      </span>
 
-                    {item.kind === 'VEHICLE_DOC' ? (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          setSelectedVehicle(item.vehicle);
-                          setModalType('vehicle-detail');
-                        }}
-                      >
-                        Renew Document
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          if (setSelectedDriver) setSelectedDriver(item.driver);
-                          setModalType('driver-detail');
-                        }}
-                      >
-                        Renew License
-                      </button>
-                    )}
+                      {item.kind === 'VEHICLE_DOC' ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => {
+                            setSelectedVehicle(item.vehicle);
+                            setModalType('vehicle-detail');
+                          }}
+                        >
+                          Renew Document
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => {
+                            if (setSelectedDriver) setSelectedDriver(item.driver);
+                            setModalType('driver-detail');
+                          }}
+                        >
+                          Renew License
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
