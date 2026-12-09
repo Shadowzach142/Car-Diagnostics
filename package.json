@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "landing": "vite landing --port 4174 --open",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",

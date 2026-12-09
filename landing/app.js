@@ -2,14 +2,16 @@
 // Implements responsive popover nav measurement, WCAG focusgroup/until-found tabs,
 // active-section navigation tracking, and compositor-friendly scroll reveals.
 
-if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-  import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
-}
+if (window.location.protocol !== 'file:') {
+  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+  }
 
-if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
-  import('https://unpkg.com/@microsoft/focusgroup-polyfill@latest/dist/focusgroup-polyfill.min.js')
-    .then((m) => m.polyfill?.())
-    .catch(() => {});
+  if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
+    import('https://unpkg.com/@microsoft/focusgroup-polyfill@latest/dist/focusgroup-polyfill.min.js')
+      .then((m) => m.polyfill?.())
+      .catch(() => {});
+  }
 }
 
 // 1. Responsive Site Header (inline desktop vs native popover mobile)
@@ -151,7 +153,14 @@ panels.forEach((panel) => {
 
 // 4. Scroll Reveal Animation (respects prefers-reduced-motion)
 const revealItems = [...document.querySelectorAll('.reveal-item')];
-if (matchMedia('(prefers-reduced-motion: no-preference)').matches && revealItems.length > 0) {
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches && revealItems.length > 0 && 'IntersectionObserver' in window) {
+  revealItems.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.95) {
+      el.classList.add('is-visible');
+    }
+  });
+  document.documentElement.classList.add('reveal-ready');
   const revealObs = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -161,9 +170,9 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches && revealItems
         }
       });
     },
-    { threshold: 0.1, rootMargin: '0px 0px -30px 0px' }
+    { threshold: 0.05, rootMargin: '0px 0px -20px 0px' }
   );
-  revealItems.forEach((el) => revealObs.observe(el));
+  revealItems.filter((el) => !el.classList.contains('is-visible')).forEach((el) => revealObs.observe(el));
 } else {
   revealItems.forEach((el) => el.classList.add('is-visible'));
 }

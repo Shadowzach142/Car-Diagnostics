@@ -51,4 +51,12 @@ npm run dev
 
 # Build for production
 npm run build
+
+# Preview the standalone customer-facing VELO X landing page (landing/)
+npm run landing
 ```
+
+## Customer-Facing Landing Page (`landing/`)
+
+The public **VELO X** product website lives completely standalone inside [`landing/`](landing/index.html) (`index.html`, `styles.css`, `app.js`, `assets/`) so it is decoupled from the internal cooperative React app (`src/`):
+- Open [`landing/index.html`](landing/index.html) directly in a browser, run `npm run landing`, or deploy `landing/` as its own static root directory on GitHub Pages / Vercel / Netlify.

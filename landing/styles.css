@@ -1175,14 +1175,14 @@ img {
    MOTION & ACCESSIBILITY (Compositor-only + Reduced Motion Respected)
    ========================================================================== */
 @media (prefers-reduced-motion: no-preference) {
-  .reveal-item {
+  html.reveal-ready .reveal-item {
     opacity: 0;
     transform: translateY(16px);
     transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
                 transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .reveal-item.is-visible {
+  html.reveal-ready .reveal-item.is-visible {
     opacity: 1;
     transform: translateY(0);
   }
