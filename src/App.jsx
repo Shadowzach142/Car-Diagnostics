@@ -2,6 +2,7 @@ import React from 'react';
 import { FleetProvider, useFleet } from './context/FleetContext';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { LoginPage } from './components/LoginPage';
 import { Dashboard } from './components/Dashboard';
 import { OngoingHealth } from './components/OngoingHealth';
 import { MaintenanceHub } from './components/MaintenanceHub';
@@ -34,7 +35,10 @@ import { VehicleAccessModal } from './components/modals/VehicleAccessModal';
 import { EmployeeAccessModal } from './components/modals/EmployeeAccessModal';
 
 const AppContent = () => {
-  const { activeTab, settings } = useFleet();
+  const { activeTab, settings, isAuthenticated } = useFleet();
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
   const isMechanic = settings?.currentRole === 'MECHANIC';
   const isDriver = settings?.currentRole === 'DRIVER';
   const mechanicAllowedTabs = ['dashboard', 'profiling', 'bookings', 'health', 'maintenance', 'auditing', 'profile'];

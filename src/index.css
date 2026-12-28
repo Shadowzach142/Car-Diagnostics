@@ -5978,6 +5978,404 @@ html.dark .ticket-drop-target {
 }
 
 /* ==========================================================================
+   LOGIN PAGE — Soft Bento + Floating Pill Auth Screen (Light & Dark Mode)
+   ========================================================================== */
+.login-page-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem 1.5rem;
+  overflow-y: auto;
+}
+
+.login-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.login-overview-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  height: 36px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.login-overview-pill:hover {
+  color: var(--text-main);
+  box-shadow: var(--shadow-hover);
+}
+
+.login-theme-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-hairline);
+}
+
+.login-main-center {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 0;
+}
+
+.login-bento-card {
+  width: 100%;
+  max-width: 400px;
+  background: #FFFFFF;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 24px;
+  padding: 2rem;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  animation: popIn 0.24s var(--ease);
+}
+
+html.dark .login-bento-card {
+  background: #18181B;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
+}
+
+.login-brand-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.login-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.85rem;
+  border-radius: 14px;
+  background: var(--bg-surface-subtle);
+  margin-bottom: 1rem;
+}
+
+.login-velo-wordmark {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.login-title {
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text-main);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.login-subtitle {
+  font-size: 0.81rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+  line-height: 1.35;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.login-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.login-input {
+  width: 100%;
+  background: #F6F7F9;
+  color: var(--text-main);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  outline: none;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.login-input::placeholder {
+  color: var(--text-light);
+}
+
+.login-input:focus {
+  background: #FFFFFF;
+  border-color: rgba(24, 24, 27, 0.22);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+}
+
+html.dark .login-input {
+  background: #27272A;
+  color: #FAFAFA;
+}
+
+html.dark .login-input:focus {
+  background: #18181B;
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 0 3px rgba(250, 250, 250, 0.08);
+}
+
+.login-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-password-input {
+  padding-right: 2.5rem;
+}
+
+.login-eye-btn {
+  position: absolute;
+  right: 0.5rem;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.login-eye-btn:hover {
+  color: var(--text-main);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+html.dark .login-eye-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.login-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: -0.15rem;
+}
+
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-remember input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #18181B;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+html.dark .login-remember input[type="checkbox"] {
+  accent-color: #FAFAFA;
+}
+
+.login-helper-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) ease;
+}
+
+.login-helper-link:hover {
+  color: var(--text-main);
+}
+
+.login-info-note {
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.login-error-note {
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.login-submit-btn {
+  width: 100%;
+  height: 42px;
+  padding: 0.625rem 1rem;
+  border-radius: 999px;
+  background: #18181B;
+  color: #FFFFFF;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 0.25rem;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.login-submit-btn:hover {
+  background: #27272A;
+}
+
+.login-submit-btn:active {
+  transform: scale(0.99);
+}
+
+html.dark .login-submit-btn {
+  background: #FAFAFA;
+  color: #18181B;
+}
+
+html.dark .login-submit-btn:hover {
+  background: #E4E4E7;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.35rem 0 0.85rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-light);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--divider-inner);
+}
+
+.login-quick-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.login-role-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--bg-surface-subtle);
+  color: var(--text-main);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+
+.login-role-pill:hover {
+  background: var(--bg-hover);
+}
+
+.login-role-pill:active {
+  transform: scale(0.98);
+}
+
+.login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.login-footer-sep {
+  opacity: 0.5;
+}
+
+.login-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--dur-fast) ease;
+}
+
+.login-footer-link:hover {
+  color: var(--text-main);
+}
+
+@media (max-width: 768px) {
+  .login-page-shell {
+    padding: 0.9rem 1rem 1.25rem;
+  }
+
+  .login-bento-card {
+    padding: 1.75rem 1.5rem;
+  }
+
+  .login-overview-pill {
+    height: 34px;
+    padding: 0 0.75rem;
+    font-size: 0.74rem;
+  }
+
+  .login-theme-btn {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* ==========================================================================
    PRINT
    ========================================================================== */
 @media print {
