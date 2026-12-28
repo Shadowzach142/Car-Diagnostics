@@ -77,7 +77,7 @@ export const DriverTrips = () => {
       </div>
 
       <div className="card page-body" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="table-wrap" style={{ overflow: 'auto' }}>
+        <div className="table-wrap desktop-only-table" style={{ overflow: 'auto' }}>
           <table className="data-table" aria-label="My trip logs">
             <thead>
               <tr>
@@ -112,6 +112,35 @@ export const DriverTrips = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Compact Mobile Trip Cards (< 768px only) */}
+        <div className="mobile-list-stack" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
+          {rows.length === 0 ? (
+            <div className="empty-state" style={{ padding: '1.75rem 1rem', fontSize: '0.82rem' }}>
+              No trips logged {range === 'MONTH' ? 'this month' : 'yet'}. Tap <strong>Log a Trip</strong> after you use a vehicle.
+            </div>
+          ) : (
+            rows.map(t => (
+              <div key={`m-${t.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <strong style={{ fontSize: '0.84rem', color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}
+                  </strong>
+                  <span className="badge badge-ok mono" style={{ flexShrink: 0, fontSize: '0.72rem' }}>
+                    {Number(t.distanceKm).toLocaleString()} km
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '3px', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                  <span>{t.plateNo || t.vehicleCode} <span className="mono" style={{ color: 'var(--text-muted)' }}>&middot; {t.vehicleCode}</span></span>
+                  <span className="mono" style={{ color: 'var(--text-muted)', flexShrink: 0 }}>{formatDate(t.date)}</span>
+                </div>
+                {t.notes && (
+                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '3px' }}>{t.notes}</div>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

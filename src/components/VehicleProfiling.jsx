@@ -285,7 +285,7 @@ export const VehicleProfiling = () => {
                 <div
                   key={v.id}
                   id={`profiling-card-${v.id}`}
-                  className={`data-card ${focusedProfileIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
+                  className={`data-card vp-card ${focusedProfileIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
                   style={{
                     background: 'var(--bg-surface)',
                     border: '1px solid var(--border-hairline)',
@@ -299,8 +299,9 @@ export const VehicleProfiling = () => {
                 >
                   <div>
                     {/* Top Row: Thumbnail + Plate/Year + Model + Code Pill */}
-                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '0.6rem' }}>
+                    <div className="vp-card-head" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '0.6rem' }}>
                       <img
+                        className="vp-card-thumb"
                         src={img}
                         alt={v.plateNo || v.code}
                         style={{
@@ -365,6 +366,7 @@ export const VehicleProfiling = () => {
                     {/* Authorized Personnel Avatar Chips Row */}
                     <button
                       type="button"
+                      className="vp-card-auth"
                       onClick={() => {
                         setSelectedVehicle(v);
                         setModalType(isDirector ? 'vehicle-access' : 'vehicle-detail');
@@ -461,26 +463,26 @@ export const VehicleProfiling = () => {
                     </button>
 
                     {/* Station & Spec Rows */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.7rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                    <div className="vp-station-spec-grid" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.7rem' }}>
+                      <div className="vp-station-spec-item" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                         <MapPin size={14} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          <div className="vp-station-spec-label" style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             STATION
                           </div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)' }}>
+                          <div className="vp-station-spec-val" style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)' }}>
                             {branch?.municipality ? `${branch.municipality} District` : 'Central HQ'}
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                      <div className="vp-station-spec-item" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
                         <Settings size={14} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          <div className="vp-station-spec-label" style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             SPEC / TYPE
                           </div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div className="vp-station-spec-val" style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {specText}
                           </div>
                         </div>
@@ -489,6 +491,7 @@ export const VehicleProfiling = () => {
 
                     {/* Validity Badges Tonal Sub-Card — Side-by-Side 2-Column Grid */}
                     <div
+                      className="vp-compliance-box"
                       style={{
                         background: 'var(--bg-surface-subtle)',
                         borderRadius: '14px',
@@ -515,7 +518,7 @@ export const VehicleProfiling = () => {
                   </div>
 
                   {/* Card Footer: Pill Actions */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap: '0.5rem' }}>
+                  <div className="vp-card-actions" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap: '0.5rem' }}>
                     <button
                       type="button"
                       className="btn btn-sm btn-outline"

@@ -236,8 +236,8 @@ export const MechanicProfile = () => {
               width: '56px',
               height: '56px',
               borderRadius: '50%',
-              background: '#1E293B',
-              color: '#FFFFFF',
+              background: 'var(--cta-bg)',
+              color: 'var(--cta-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -307,17 +307,17 @@ export const MechanicProfile = () => {
           <div style={{
             background:
               licenseState.tone === 'expired'
-                ? '#FEF2F2'
+                ? 'var(--bad-bg)'
                 : licenseState.tone === 'expiring'
-                ? '#FFFBEB'
+                ? 'var(--warn-bg)'
                 : 'var(--bg-surface-subtle)',
             border:
               licenseState.tone === 'expired'
-                ? '1px solid #FCA5A5'
+                ? '1px solid var(--bad-dot)'
                 : licenseState.tone === 'expiring'
-                ? '1px solid #FDE68A'
+                ? '1px solid var(--warn-dot)'
                 : '1px solid var(--border-light)',
-            borderRadius: '6px',
+            borderRadius: '10px',
             padding: '0.75rem 0.9rem'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
@@ -328,29 +328,23 @@ export const MechanicProfile = () => {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  padding: '0.12rem 0.45rem',
-                  borderRadius: '5px',
-                  fontSize: '0.62rem',
-                  fontWeight: 800,
-                  letterSpacing: '0.04em',
+                  padding: '0.12rem 0.5rem',
+                  borderRadius: '999px',
+                  fontSize: '0.64rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.03em',
                   background:
                     licenseState.tone === 'expired'
-                      ? '#FEE2E2'
+                      ? 'var(--bad-bg)'
                       : licenseState.tone === 'expiring'
-                      ? '#FEF3C7'
-                      : '#ECFDF5',
-                  border:
-                    licenseState.tone === 'expired'
-                      ? '1px solid #FECACA'
-                      : licenseState.tone === 'expiring'
-                      ? '1px solid #FDE68A'
-                      : '1px solid #A7F3D0',
+                      ? 'var(--warn-bg)'
+                      : 'var(--ok-bg)',
                   color:
                     licenseState.tone === 'expired'
-                      ? '#DC2626'
+                      ? 'var(--bad-text)'
                       : licenseState.tone === 'expiring'
-                      ? '#B45309'
-                      : '#059669'
+                      ? 'var(--warn-text)'
+                      : 'var(--ok-text)'
                 }}
               >
                 {licenseState.label}
@@ -360,7 +354,7 @@ export const MechanicProfile = () => {
               {mechLicenseNo}
             </span>
             <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'block' }}>
-              {mechLicenseType} &bull; <span className="mono" style={{ fontWeight: 700, color: licenseState.tone === 'expired' ? '#DC2626' : licenseState.tone === 'expiring' ? '#B45309' : 'var(--text-main)' }}>Exp: {mechLicenseExpiry}</span>
+              {mechLicenseType} &bull; <span className="mono" style={{ fontWeight: 700, color: licenseState.tone === 'expired' ? 'var(--bad-text)' : licenseState.tone === 'expiring' ? 'var(--warn-text)' : 'var(--text-main)' }}>Exp: {mechLicenseExpiry}</span>
             </span>
           </div>
 

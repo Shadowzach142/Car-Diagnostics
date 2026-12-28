@@ -1,5 +1,6 @@
 import React from 'react';
 import { FleetProvider, useFleet } from './context/FleetContext';
+import { useModalBackHandler } from './hooks/useModalBackHandler';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { Dashboard } from './components/Dashboard';
@@ -34,7 +35,19 @@ import { VehicleAccessModal } from './components/modals/VehicleAccessModal';
 import { EmployeeAccessModal } from './components/modals/EmployeeAccessModal';
 
 const AppContent = () => {
-  const { activeTab, settings } = useFleet();
+  const {
+    activeTab,
+    settings,
+    modalType,
+    setModalType,
+    mobileSidebarOpen,
+    setMobileSidebarOpen
+  } = useFleet();
+
+  // Hardware/browser Back closes mobile sidebar drawer and any global modal before navigating tabs
+  useModalBackHandler(mobileSidebarOpen, () => setMobileSidebarOpen(false));
+  useModalBackHandler(Boolean(modalType), () => setModalType(null));
+
   const isMechanic = settings?.currentRole === 'MECHANIC';
   const isDriver = settings?.currentRole === 'DRIVER';
   const mechanicAllowedTabs = ['dashboard', 'profiling', 'bookings', 'health', 'maintenance', 'auditing', 'profile'];

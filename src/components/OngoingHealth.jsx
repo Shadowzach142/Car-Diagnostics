@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { getVehicleImage, DEFAULT_EDITABLES } from '../data/fleetData';
 import {
   Plus,
@@ -174,6 +175,11 @@ export const OngoingHealth = () => {
   const [maintDeadlineDate, setMaintDeadlineDate] = useState(() => formatLocalYmd(new Date(Date.now() + 3 * 86400000)));
   const [maintNote, setMaintNote] = useState('');
   const [maintPickerOpen, setMaintPickerOpen] = useState(false);
+
+  useModalBackHandler(Boolean(diagModalVehicleId), () => setDiagModalVehicleId(null));
+  useModalBackHandler(Boolean(maintModalVehicleId), () => setMaintModalVehicleId(null));
+  useModalBackHandler(addCarPickerOpen, () => setAddCarPickerOpen(false));
+  useModalBackHandler(maintPickerOpen, () => setMaintPickerOpen(false));
   const [maintPickerDept, setMaintPickerDept] = useState('ALL');
   const [maintPickerSearch, setMaintPickerSearch] = useState('');
   const [maintCalOpen, setMaintCalOpen] = useState(false);

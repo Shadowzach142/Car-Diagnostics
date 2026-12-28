@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { getVehicleImage } from '../data/fleetData';
 import { formatVehicleShort, VEHICLE_GROUPS } from '../utils/formatters';
 import {
@@ -139,6 +140,9 @@ export const BookingsCalendar = () => {
   const [ticketEndTime, setTicketEndTime] = useState('10:00');
   const [ticketAssignedMech, setTicketAssignedMech] = useState('');
   const [ticketScheduleNotes, setTicketScheduleNotes] = useState('');
+
+  useModalBackHandler(mobileTicketsOpen, () => setMobileTicketsOpen(false));
+  useModalBackHandler(Boolean(schedulingTicket), () => setSchedulingTicket(null));
 
   const openTicketScheduleModal = (ticket, presetDate = null, presetHour = null) => {
     if (!ticket || ticket.status === 'SCHEDULED' || !canEditCalendar) return;
@@ -1386,10 +1390,10 @@ export const BookingsCalendar = () => {
                             gap: '0.5rem',
                             padding: '0.35rem 0.65rem',
                             borderRadius: `${continuesLeft ? '0' : '8px'} ${continuesRight ? '0' : '8px'} ${continuesRight ? '0' : '8px'} ${continuesLeft ? '0' : '8px'}`,
-                            border: `1px solid ${isMaint ? '#F59E0B' : '#3B82F6'}`,
+                            border: `1px solid ${isMaint ? 'var(--warn-dot)' : 'var(--info-text)'}`,
                             borderLeftWidth: continuesLeft ? '0' : '4px',
-                            background: isMaint ? '#FEF3C7' : '#DBEAFE',
-                            color: isMaint ? '#92400E' : '#1E40AF',
+                            background: isMaint ? 'var(--warn-bg)' : 'var(--info-bg)',
+                            color: isMaint ? 'var(--warn-text)' : 'var(--info-text)',
                             cursor: canEditCalendar && !(isMechanic && b.isComplianceRecord) ? 'grab' : 'pointer',
                             opacity: draggedBookingId === b.id ? 0.55 : 1,
                             textAlign: 'left',
@@ -2182,8 +2186,8 @@ export const BookingsCalendar = () => {
                           textAlign: 'left',
                           padding: '0.65rem 0.8rem',
                           borderRadius: '10px',
-                          background: isExpiry ? '#FEF2F2' : 'var(--bg-surface-subtle)',
-                          border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                          background: isExpiry ? 'var(--bad-bg)' : 'var(--bg-surface-subtle)',
+                          border: isExpiry ? '1px solid var(--bad-dot)' : '1px solid var(--border-light)',
                           cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
@@ -2191,12 +2195,12 @@ export const BookingsCalendar = () => {
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                          <strong style={{ fontSize: '0.84rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)' }}>
+                          <strong style={{ fontSize: '0.84rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-main)' }}>
                             {getBookingDisplayId(b)} · {b.title}
                           </strong>
-                          <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                          <ChevronRight size={14} color={isExpiry ? 'var(--bad-text)' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                         </div>
-                        <div style={{ fontSize: '0.74rem', color: isExpiry ? '#991B1B' : 'var(--text-secondary)' }}>
+                        <div style={{ fontSize: '0.74rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-secondary)' }}>
                           {(b.driver || '').split(' (')[0]}
                           {isMultiDay ? ` · ${b.date} → Due ${endStr}` : ` · ${b.startTime || '08:00'}`}
                         </div>
@@ -2209,7 +2213,7 @@ export const BookingsCalendar = () => {
 
             {/* Right Column: All Scheduled / Expiry Dates in Month */}
             <div className="calendar-agenda-col calendar-agenda-col-month">
-              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? '#DC2626' : 'var(--text-tertiary)', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? 'var(--bad-text)' : 'var(--text-tertiary)', textTransform: 'uppercase' }}>
                 {expiryOnly ? `ALL EXPIRY DATES IN ${monthAgendaData.currentMonthShortUpper}` : `ALL SCHEDULED DATES IN ${monthAgendaData.currentMonthShortUpper}`}
               </div>
 
@@ -2253,16 +2257,16 @@ export const BookingsCalendar = () => {
                           gap: '0.5rem',
                           padding: '0.55rem 0.75rem',
                           borderRadius: '8px',
-                          background: isExpiry ? '#FEF2F2' : 'var(--bg-surface)',
-                          border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                          background: isExpiry ? 'var(--bad-bg)' : 'var(--bg-surface)',
+                          border: isExpiry ? '1px solid var(--bad-dot)' : '1px solid var(--border-light)',
                           textAlign: 'left',
                           cursor: 'pointer'
                         }}
                       >
-                        <span style={{ fontSize: '0.78rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <span style={{ fontSize: '0.78rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {getBookingDisplayId(b)} ({b.category || b.type})
                         </span>
-                        <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                        <ChevronRight size={14} color={isExpiry ? 'var(--bad-text)' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                       </button>
                     );
                   })}

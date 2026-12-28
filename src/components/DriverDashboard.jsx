@@ -116,20 +116,20 @@ export const DriverDashboard = () => {
           </div>
         </div>
         <div
-          className="card kpi-card"
+          className={`card kpi-card ${lic.tone === 'danger' ? 'kpi-alert-accent' : ''}`}
           role="button"
           tabIndex={0}
           onClick={() => setActiveTab('profile')}
           onKeyDown={(e) => { if (e.key === 'Enter') setActiveTab('profile'); }}
-          style={{ cursor: 'pointer', ...(lic.tone === 'danger' ? { background: '#DC2626', borderColor: '#B91C1C' } : {}) }}
+          style={{ cursor: 'pointer' }}
         >
-          <div className={`kpi-icon ${lic.tone === 'danger' ? '' : `tone-${licTone}`}`} style={lic.tone === 'danger' ? { background: 'rgba(255,255,255,0.2)', color: '#fff' } : undefined}>
+          <div className={`kpi-icon ${lic.tone === 'danger' ? '' : `tone-${licTone}`}`}>
             <IdCard size={20} />
           </div>
-          <div>
-            <div className="kpi-label" style={lic.tone === 'danger' ? { color: 'rgba(255,255,255,0.9)' } : undefined}>Driver&apos;s license</div>
-            <div className="kpi-value" style={{ fontSize: '1.15rem', ...(lic.tone === 'danger' ? { color: '#fff' } : {}) }}>{lic.label}</div>
-            <div className="kpi-note" style={lic.tone === 'danger' ? { color: 'rgba(255,255,255,0.88)' } : undefined}>Until {formatDate(activeDriver?.licenseExpiry)}</div>
+          <div className="kpi-body">
+            <div className="kpi-label">Driver&apos;s license</div>
+            <div className="kpi-value" style={{ fontSize: '1.15rem' }}>{lic.label}</div>
+            <div className="kpi-note">Until {formatDate(activeDriver?.licenseExpiry)}</div>
           </div>
         </div>
       </div>

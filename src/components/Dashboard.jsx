@@ -17,7 +17,8 @@ import {
   ShieldCheck,
   CalendarDays,
   Plus,
-  Play
+  Play,
+  ChevronDown
 } from 'lucide-react';
 
 const COMPLETED = 'Completed / Released';
@@ -108,7 +109,7 @@ const Kpi = ({ icon: Icon, tone, label, value, note, onClick, alertRed }) => (
     <div className={`kpi-icon ${alertRed ? '' : `tone-${tone}`}`}>
       <Icon size={19} />
     </div>
-    <div style={{ minWidth: 0, flex: 1 }}>
+    <div className="kpi-body" style={{ minWidth: 0, flex: 1 }}>
       <div className="kpi-label">
         {label}
       </div>
@@ -145,6 +146,11 @@ export const Dashboard = () => {
   } = useFleet();
 
   const [leftTab, setLeftTab] = useState('attention'); // Operator: 'attention' | 'maintenance' | 'expiry'
+  const [expandedMobileAlerts, setExpandedMobileAlerts] = useState({});
+
+  const toggleMobileAlert = (keyId) => {
+    setExpandedMobileAlerts(prev => ({ ...prev, [keyId]: !prev[keyId] }));
+  };
 
   const isMechanic = settings?.currentRole === 'MECHANIC';
   const mechFull = settings?.currentMechanic || '';
@@ -922,95 +928,183 @@ export const Dashboard = () => {
                   }
                 }
 
+                const mobileKey = `att-${v.id}`;
+                const isMobileExpanded = !!expandedMobileAlerts[mobileKey];
+
                 return (
-                  <div
-                    key={v.id}
-                    className="dash-list-row is-clickable"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setSelectedVehicle(v);
-                      setModalType('vehicle-detail');
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
+                  <React.Fragment key={v.id}>
+                    <div
+                      className="dash-list-row is-clickable"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
                         setSelectedVehicle(v);
                         setModalType('vehicle-detail');
-                      }
-                    }}
-                    title={`Click to inspect profile for ${v.code}`}
-                  >
-                    <div className="dash-row-col-vehicle">
-                      <div style={{
-                        width: '40px',
-                        height: '28px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        background: 'var(--bg-hover)'
-                      }}>
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedVehicle(v);
+                          setModalType('vehicle-detail');
+                        }
+                      }}
+                      title={`Click to inspect profile for ${v.code}`}
+                    >
+                      <div className="dash-row-col-vehicle">
+                        <div style={{
+                          width: '40px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          background: 'var(--bg-hover)'
+                        }}>
+                          <img
+                            src={getVehicleImage(v)}
+                            alt={v.code}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </div>
+
+                        <span className={`alert-marker ${v.status.toLowerCase().replace('-', '')}`} />
+
+                        <div className="vehicle-cell">
+                          <div className="vehicle-cell-title" title={`${v.plateNo || v.code} · ${v.code}`}>
+                            {v.plateNo || v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.code}</span>
+                          </div>
+                          <div className="vehicle-cell-sub" title={v.makeModel}>{v.makeModel}</div>
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-issue">
+                        <div className="dash-row-primary" title={headline}>
+                          {headline}
+                        </div>
+                        <div className="dash-row-sub" title={subline}>
+                          {subline}
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-actions">
+                        <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                          <span className="status-dot" aria-hidden="true" />
+                          {badgeText}
+                        </span>
+
+                        {activeWo ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary btn-go-maintenance"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveTab('maintenance');
+                            }}
+                            title="Open in Maintenance pipeline"
+                          >
+                            Maintenance
+                            <ArrowRight size={13} className="btn-go-arrow" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
+                              setActiveTab('health');
+                            }}
+                            title={`Open Vehicle Health for ${v.code}`}
+                          >
+                            <Activity size={13} /> Health
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Mobile Collapsible Alert Card (< 768px only) */}
+                    <div
+                      className={`dash-mobile-alert-card${isMobileExpanded ? ' is-expanded' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isMobileExpanded}
+                      onClick={() => toggleMobileAlert(mobileKey)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleMobileAlert(mobileKey);
+                        }
+                      }}
+                    >
+                      <div className="dash-mobile-alert-head">
                         <img
                           src={getVehicleImage(v)}
                           alt={v.code}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          className="dash-mobile-alert-thumb"
+                        />
+                        <div className="dash-mobile-alert-main">
+                          <div className="dash-mobile-alert-top">
+                            <span className="dash-mobile-alert-plate">{v.plateNo || v.code}</span>
+                            <span className={`badge dash-mobile-alert-badge ${badgeClass}`}>
+                              <span className="status-dot" aria-hidden="true" />
+                              {badgeText}
+                            </span>
+                          </div>
+                          <div className="dash-mobile-alert-issue">{headline}</div>
+                        </div>
+                        <ChevronDown
+                          size={16}
+                          className={`dash-mobile-alert-chevron${isMobileExpanded ? ' rotated' : ''}`}
                         />
                       </div>
 
-                      <span className={`alert-marker ${v.status.toLowerCase().replace('-', '')}`} />
-
-                      <div className="vehicle-cell">
-                        <div className="vehicle-cell-title" title={`${v.plateNo || v.code} · ${v.code}`}>
-                          {v.plateNo || v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.code}</span>
+                      {isMobileExpanded && (
+                        <div className="dash-mobile-alert-body">
+                          <div className="dash-mobile-alert-meta">
+                            <strong>{v.makeModel}</strong> &middot; <span className="mono">{v.code}</span>
+                          </div>
+                          <div className="dash-mobile-alert-sub">{subline}</div>
+                          <div className="dash-mobile-alert-detail">{headline}</div>
+                          <div className="dash-mobile-alert-actions">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedVehicle(v);
+                                setModalType('vehicle-detail');
+                              }}
+                            >
+                              View Profile
+                            </button>
+                            {activeWo ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary btn-go-maintenance"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveTab('maintenance');
+                                }}
+                              >
+                                Maintenance <ArrowRight size={13} />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
+                                  setActiveTab('health');
+                                }}
+                              >
+                                <Activity size={13} /> Health
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <div className="vehicle-cell-sub" title={v.makeModel}>{v.makeModel}</div>
-                      </div>
-                    </div>
-
-                    <div className="dash-row-col-issue">
-                      <div className="dash-row-primary" title={headline}>
-                        {headline}
-                      </div>
-                      <div className="dash-row-sub" title={subline}>
-                        {subline}
-                      </div>
-                    </div>
-
-                    <div className="dash-row-col-actions">
-                      <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                        <span className="status-dot" aria-hidden="true" />
-                        {badgeText}
-                      </span>
-
-                      {activeWo ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary btn-go-maintenance"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveTab('maintenance');
-                          }}
-                          title="Open in Maintenance pipeline"
-                        >
-                          Maintenance
-                          <ArrowRight size={13} className="btn-go-arrow" />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
-                            setActiveTab('health');
-                          }}
-                          title={`Open Vehicle Health for ${v.code}`}
-                        >
-                          <Activity size={13} /> Health
-                        </button>
                       )}
                     </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -1026,62 +1120,145 @@ export const Dashboard = () => {
                 const v = vehicles.find(veh => veh.code === wo.vehicleCode);
                 const stage = wo.currentStage || 'Queued / Inspection';
 
+                const mobileKey = `wo-${wo.id}`;
+                const isMobileExpanded = !!expandedMobileAlerts[mobileKey];
+
                 return (
-                  <div key={wo.id} className="dash-list-row">
-                    <div className="dash-row-col-vehicle">
-                      <div style={{
-                        width: '40px',
-                        height: '28px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        background: 'var(--bg-hover)'
-                      }}>
-                        {v && (
+                  <React.Fragment key={wo.id}>
+                    <div className="dash-list-row">
+                      <div className="dash-row-col-vehicle">
+                        <div style={{
+                          width: '40px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          background: 'var(--bg-hover)'
+                        }}>
+                          {v && (
+                            <img
+                              src={getVehicleImage(v)}
+                              alt={wo.vehicleCode}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          )}
+                        </div>
+
+                        <div className="vehicle-cell">
+                          <div className="vehicle-cell-title" title={`${wo.plateNo || v?.plateNo || wo.vehicleCode} · ${wo.vehicleCode}`}>
+                            {wo.plateNo || v?.plateNo || wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.vehicleCode}</span>
+                          </div>
+                          <div className="vehicle-cell-sub" title={shortPerson(wo.assignedMechanic)}>{shortPerson(wo.assignedMechanic)}</div>
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-issue">
+                        <div className="dash-row-primary" title={wo.type}>
+                          {wo.type}
+                        </div>
+                        <div className="dash-row-sub">
+                          Reported {wo.dateReported}
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-actions">
+                        <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                          <span className="status-dot" aria-hidden="true" />
+                          {stage}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary btn-go-maintenance"
+                          onClick={() => {
+                            if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                            setActiveTab('maintenance');
+                          }}
+                        >
+                          Open
+                          <ArrowRight size={13} className="btn-go-arrow" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Mobile Collapsible Maintenance Card (< 768px only) */}
+                    <div
+                      className={`dash-mobile-alert-card${isMobileExpanded ? ' is-expanded' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isMobileExpanded}
+                      onClick={() => toggleMobileAlert(mobileKey)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleMobileAlert(mobileKey);
+                        }
+                      }}
+                    >
+                      <div className="dash-mobile-alert-head">
+                        {v ? (
                           <img
                             src={getVehicleImage(v)}
                             alt={wo.vehicleCode}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            className="dash-mobile-alert-thumb"
                           />
+                        ) : (
+                          <div className="dash-mobile-alert-initials">WO</div>
                         )}
-                      </div>
-
-                      <div className="vehicle-cell">
-                        <div className="vehicle-cell-title" title={`${wo.plateNo || v?.plateNo || wo.vehicleCode} · ${wo.vehicleCode}`}>
-                          {wo.plateNo || v?.plateNo || wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.vehicleCode}</span>
+                        <div className="dash-mobile-alert-main">
+                          <div className="dash-mobile-alert-top">
+                            <span className="dash-mobile-alert-plate">{wo.plateNo || v?.plateNo || wo.vehicleCode}</span>
+                            <span className="badge dash-mobile-alert-badge badge-warning">
+                              <span className="status-dot" aria-hidden="true" />
+                              {stage}
+                            </span>
+                          </div>
+                          <div className="dash-mobile-alert-issue">{wo.type}</div>
                         </div>
-                        <div className="vehicle-cell-sub" title={shortPerson(wo.assignedMechanic)}>{shortPerson(wo.assignedMechanic)}</div>
+                        <ChevronDown
+                          size={16}
+                          className={`dash-mobile-alert-chevron${isMobileExpanded ? ' rotated' : ''}`}
+                        />
                       </div>
-                    </div>
 
-                    <div className="dash-row-col-issue">
-                      <div className="dash-row-primary" title={wo.type}>
-                        {wo.type}
-                      </div>
-                      <div className="dash-row-sub">
-                        Reported {wo.dateReported}
-                      </div>
+                      {isMobileExpanded && (
+                        <div className="dash-mobile-alert-body">
+                          <div className="dash-mobile-alert-meta">
+                            <strong>{v?.makeModel || wo.vehicleCode}</strong> &middot; <span className="mono">{wo.vehicleCode}</span>
+                          </div>
+                          <div className="dash-mobile-alert-sub">
+                            {shortPerson(wo.assignedMechanic)} &middot; Reported {wo.dateReported}
+                          </div>
+                          <div className="dash-mobile-alert-actions">
+                            {v && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedVehicle(v);
+                                  setModalType('vehicle-detail');
+                                }}
+                              >
+                                View Profile
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary btn-go-maintenance"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                                setActiveTab('maintenance');
+                              }}
+                            >
+                              Open <ArrowRight size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-
-                    <div className="dash-row-col-actions">
-                      <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                        <span className="status-dot" aria-hidden="true" />
-                        {stage}
-                      </span>
-
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-primary btn-go-maintenance"
-                        onClick={() => {
-                          if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
-                          setActiveTab('maintenance');
-                        }}
-                      >
-                        Open
-                        <ArrowRight size={13} className="btn-go-arrow" />
-                      </button>
-                    </div>
-                  </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -1093,102 +1270,213 @@ export const Dashboard = () => {
                   <strong>All vehicle documents &amp; employee driver licenses are valid</strong>
                 </div>
               ) : (
-                expiryAlertItems.map(item => (
-                  <div key={item.id} className="dash-list-row">
-                    <div className="dash-row-col-vehicle">
-                      {item.kind === 'VEHICLE_DOC' ? (
-                        <div style={{
-                          width: '40px',
-                          height: '28px',
-                          borderRadius: '8px',
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                          background: 'var(--bg-hover)'
-                        }}>
+                expiryAlertItems.map(item => {
+                  const mobileKey = `exp-${item.id}`;
+                  const isMobileExpanded = !!expandedMobileAlerts[mobileKey];
+                  const itemInitials = item.kind === 'DRIVER_LICENSE'
+                    ? item.driver.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
+                    : '';
+
+                  return (
+                  <React.Fragment key={item.id}>
+                    <div className="dash-list-row">
+                      <div className="dash-row-col-vehicle">
+                        {item.kind === 'VEHICLE_DOC' ? (
+                          <div style={{
+                            width: '40px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                            background: 'var(--bg-hover)'
+                          }}>
+                            <img
+                              src={getVehicleImage(item.vehicle)}
+                              alt={item.vehicle.code}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+                        ) : (
+                          <div style={{
+                            width: '40px',
+                            height: '28px',
+                            borderRadius: '8px',
+                            background: 'var(--bg-hover)',
+                            color: 'var(--text-main)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 600,
+                            fontSize: '0.72rem',
+                            flexShrink: 0
+                          }}>
+                            {itemInitials}
+                          </div>
+                        )}
+
+                        <div className="vehicle-cell">
+                          <div className="vehicle-cell-title" title={item.title}>{item.title}</div>
+                          <div className="vehicle-cell-sub" title={item.sub}>{item.sub}</div>
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-issue">
+                        <div
+                          className="dash-row-primary"
+                          style={{ color: item.tone === 'expired' ? 'var(--bad-text)' : 'var(--warn-text)' }}
+                          title={item.detail}
+                        >
+                          {item.detail}
+                        </div>
+                        <div className="dash-row-sub">
+                          {item.kind === 'VEHICLE_DOC'
+                            ? 'Vehicle Registration / Insurance Document'
+                            : 'Employee Driver\u2019s License Tracking'}
+                        </div>
+                      </div>
+
+                      <div className="dash-row-col-actions">
+                        <span
+                          className={`badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}
+                          style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+                        >
+                          <span className="status-dot" aria-hidden="true" />
+                          {item.badgeText}
+                        </span>
+
+                        {item.kind === 'VEHICLE_DOC' ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => {
+                              setSelectedVehicle({
+                                ...item.vehicle,
+                                _initialTab: 'paperwork',
+                                _autoEdit: true
+                              });
+                              setModalType('vehicle-detail');
+                            }}
+                          >
+                            Renew Document
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => {
+                              if (setSelectedDriver) setSelectedDriver(item.driver);
+                              setModalType('driver-detail');
+                            }}
+                          >
+                            Renew License
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Mobile Collapsible Expiry Alert Card (< 768px only) */}
+                    <div
+                      className={`dash-mobile-alert-card${isMobileExpanded ? ' is-expanded' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isMobileExpanded}
+                      onClick={() => toggleMobileAlert(mobileKey)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleMobileAlert(mobileKey);
+                        }
+                      }}
+                    >
+                      <div className="dash-mobile-alert-head">
+                        {item.kind === 'VEHICLE_DOC' ? (
                           <img
                             src={getVehicleImage(item.vehicle)}
                             alt={item.vehicle.code}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            className="dash-mobile-alert-thumb"
                           />
+                        ) : (
+                          <div className="dash-mobile-alert-initials">{itemInitials}</div>
+                        )}
+                        <div className="dash-mobile-alert-main">
+                          <div className="dash-mobile-alert-top">
+                            <span className="dash-mobile-alert-plate">
+                              {item.kind === 'VEHICLE_DOC' ? (item.vehicle.plateNo || item.vehicle.code) : item.title}
+                            </span>
+                            <span className={`badge dash-mobile-alert-badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}>
+                              <span className="status-dot" aria-hidden="true" />
+                              {item.badgeText}
+                            </span>
+                          </div>
+                          <div className="dash-mobile-alert-issue">{item.detail}</div>
                         </div>
-                      ) : (
-                        <div style={{
-                          width: '40px',
-                          height: '28px',
-                          borderRadius: '8px',
-                          background: 'var(--bg-hover)',
-                          color: 'var(--text-main)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 600,
-                          fontSize: '0.72rem',
-                          flexShrink: 0
-                        }}>
-                          {item.driver.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
+                        <ChevronDown
+                          size={16}
+                          className={`dash-mobile-alert-chevron${isMobileExpanded ? ' rotated' : ''}`}
+                        />
+                      </div>
+
+                      {isMobileExpanded && (
+                        <div className="dash-mobile-alert-body">
+                          <div className="dash-mobile-alert-meta">
+                            <strong>{item.sub}</strong>
+                          </div>
+                          <div
+                            className="dash-mobile-alert-detail"
+                            style={{ color: item.tone === 'expired' ? 'var(--bad-text)' : 'var(--warn-text)' }}
+                          >
+                            {item.detail}
+                          </div>
+                          <div className="dash-mobile-alert-actions">
+                            {item.kind === 'VEHICLE_DOC' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedVehicle(item.vehicle);
+                                    setModalType('vehicle-detail');
+                                  }}
+                                >
+                                  View Profile
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-primary"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedVehicle({
+                                      ...item.vehicle,
+                                      _initialTab: 'paperwork',
+                                      _autoEdit: true
+                                    });
+                                    setModalType('vehicle-detail');
+                                  }}
+                                >
+                                  Renew Document
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-primary"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (setSelectedDriver) setSelectedDriver(item.driver);
+                                  setModalType('driver-detail');
+                                }}
+                              >
+                                Renew License
+                              </button>
+                            )}
+                          </div>
                         </div>
                       )}
-
-                      <div className="vehicle-cell">
-                        <div className="vehicle-cell-title" title={item.title}>{item.title}</div>
-                        <div className="vehicle-cell-sub" title={item.sub}>{item.sub}</div>
-                      </div>
                     </div>
-
-                    <div className="dash-row-col-issue">
-                      <div
-                        className="dash-row-primary"
-                        style={{ color: item.tone === 'expired' ? 'var(--bad-text)' : 'var(--warn-text)' }}
-                        title={item.detail}
-                      >
-                        {item.detail}
-                      </div>
-                      <div className="dash-row-sub">
-                        {item.kind === 'VEHICLE_DOC'
-                          ? 'Vehicle Registration / Insurance Document'
-                          : 'Employee Driver\u2019s License Tracking'}
-                      </div>
-                    </div>
-
-                    <div className="dash-row-col-actions">
-                      <span
-                        className={`badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}
-                        style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                      >
-                        <span className="status-dot" aria-hidden="true" />
-                        {item.badgeText}
-                      </span>
-
-                      {item.kind === 'VEHICLE_DOC' ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline"
-                          onClick={() => {
-                            setSelectedVehicle({
-                              ...item.vehicle,
-                              _initialTab: 'paperwork',
-                              _autoEdit: true
-                            });
-                            setModalType('vehicle-detail');
-                          }}
-                        >
-                          Renew Document
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline"
-                          onClick={() => {
-                            if (setSelectedDriver) setSelectedDriver(item.driver);
-                            setModalType('driver-detail');
-                          }}
-                        >
-                          Renew License
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  </React.Fragment>
+                  );
+                })
               )}
             </div>
           )}

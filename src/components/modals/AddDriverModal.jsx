@@ -76,8 +76,8 @@ export const AddDriverModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" style={{ maxWidth: '620px' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
+      <div className="modal-box mobile-form-modal" style={{ maxWidth: '620px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <UserPlus size={18} color="var(--primary)" />

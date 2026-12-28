@@ -116,8 +116,8 @@ export const EmployeeAccessModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-box" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={handleClose}>
+      <div className="modal-box emp-access-modal" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="modal-box-header">
           <div className="modal-box-title">
@@ -171,7 +171,7 @@ export const EmployeeAccessModal = () => {
         {/* Modal Body */}
         <div className="modal-box-body" style={{ padding: '1.15rem 1.35rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           {/* Employee Identity Summary */}
-          <div style={{
+          <div className="emp-access-summary" style={{
             display: 'flex',
             alignItems: 'center',
             gap: '0.85rem',
@@ -184,8 +184,8 @@ export const EmployeeAccessModal = () => {
               width: '44px',
               height: '44px',
               borderRadius: '50%',
-              background: '#1E293B',
-              color: '#FFFFFF',
+              background: 'var(--cta-bg)',
+              color: 'var(--cta-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -218,7 +218,7 @@ export const EmployeeAccessModal = () => {
           </div>
 
           {/* Clean Segmented Tab Navigation: No Layout Shifting */}
-          <div className="segmented" style={{ width: '100%', display: 'flex' }}>
+          <div className="segmented emp-access-tabs" style={{ width: '100%', display: 'flex' }}>
             <button
               type="button"
               className={activeTab === 'authorized' ? 'active' : ''}
@@ -270,9 +270,9 @@ export const EmployeeAccessModal = () => {
               {/* Checklist Action Bar (Visible when in Edit Mode) */}
               {isEditMode && clearedVehicles.length > 0 && (
                 <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  borderRadius: '8px',
+                  background: 'var(--bad-bg)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
                   padding: '0.55rem 0.85rem',
                   display: 'flex',
                   alignItems: 'center',
@@ -286,7 +286,7 @@ export const EmployeeAccessModal = () => {
                     cursor: 'pointer',
                     fontSize: '0.78rem',
                     fontWeight: 700,
-                    color: '#991B1B',
+                    color: 'var(--bad-text)',
                     userSelect: 'none'
                   }}>
                     <input
@@ -297,7 +297,7 @@ export const EmployeeAccessModal = () => {
                         width: '16px',
                         height: '16px',
                         cursor: 'pointer',
-                        accentColor: '#DC2626'
+                        accentColor: 'var(--bad-dot)'
                       }}
                     />
                     <span>Select All ({clearedVehicles.length})</span>
@@ -308,8 +308,8 @@ export const EmployeeAccessModal = () => {
                     className="btn btn-sm"
                     disabled={selectedToRemove.length === 0}
                     style={{
-                      background: selectedToRemove.length > 0 ? '#DC2626' : '#E2E8F0',
-                      color: selectedToRemove.length > 0 ? '#FFFFFF' : '#94A3B8',
+                      background: selectedToRemove.length > 0 ? 'var(--bad-dot)' : 'var(--bg-surface-subtle)',
+                      color: selectedToRemove.length > 0 ? '#FFFFFF' : 'var(--text-muted)',
                       border: 'none',
                       fontSize: '0.75rem',
                       padding: '0.3rem 0.75rem',
@@ -318,7 +318,7 @@ export const EmployeeAccessModal = () => {
                       gap: '0.35rem',
                       cursor: selectedToRemove.length > 0 ? 'pointer' : 'not-allowed',
                       fontWeight: 700,
-                      borderRadius: '6px'
+                      borderRadius: '8px'
                     }}
                     onClick={handleBatchRevoke}
                   >
@@ -370,9 +370,9 @@ export const EmployeeAccessModal = () => {
                           alignItems: 'center',
                           gap: '0.75rem',
                           padding: '0.65rem 0.85rem',
-                          background: isSelected ? '#FEF2F2' : 'var(--bg-surface)',
-                          border: isSelected ? '1.5px solid #FCA5A5' : '1px solid var(--border-light)',
-                          borderRadius: '8px',
+                          background: isSelected ? 'var(--bad-bg)' : 'var(--bg-surface)',
+                          border: isSelected ? '1.5px solid var(--bad-dot)' : '1px solid var(--border-light)',
+                          borderRadius: '12px',
                           justifyContent: 'space-between',
                           cursor: isEditMode ? 'pointer' : 'default',
                           transition: 'background 0.15s ease'
@@ -390,7 +390,7 @@ export const EmployeeAccessModal = () => {
                                 width: '18px',
                                 height: '18px',
                                 cursor: 'pointer',
-                                accentColor: '#DC2626',
+                                accentColor: 'var(--bad-dot)',
                                 flexShrink: 0
                               }}
                             />
@@ -402,9 +402,9 @@ export const EmployeeAccessModal = () => {
                             style={{
                               width: '48px',
                               height: '34px',
-                              borderRadius: '4px',
+                              borderRadius: '6px',
                               objectFit: 'cover',
-                              border: isSelected ? '1px solid #FECACA' : '1px solid var(--border-subtle)',
+                              border: isSelected ? '1px solid var(--bad-dot)' : '1px solid var(--border-subtle)',
                               flexShrink: 0
                             }}
                           />
@@ -423,9 +423,9 @@ export const EmployeeAccessModal = () => {
                             type="button"
                             className="btn btn-xs btn-outline"
                             style={{
-                              color: '#DC2626',
-                              borderColor: '#FECACA',
-                              background: isSelected ? '#FEE2E2' : 'transparent',
+                              color: 'var(--bad-text)',
+                              borderColor: 'var(--border-medium)',
+                              background: isSelected ? 'var(--bad-bg)' : 'transparent',
                               fontSize: '0.72rem',
                               padding: '0.2rem 0.5rem',
                               display: 'inline-flex',
@@ -533,9 +533,9 @@ export const EmployeeAccessModal = () => {
                           alignItems: 'center',
                           gap: '0.75rem',
                           padding: '0.65rem 0.85rem',
-                          background: isJustGranted ? '#F0FDF4' : 'var(--bg-surface)',
-                          border: isJustGranted ? '1.5px solid #86EFAC' : '1px solid var(--border-light)',
-                          borderRadius: '10px',
+                          background: isJustGranted ? 'var(--ok-bg)' : 'var(--bg-surface)',
+                          border: isJustGranted ? '1.5px solid var(--ok-dot)' : '1px solid var(--border-light)',
+                          borderRadius: '12px',
                           justifyContent: 'space-between',
                           transition: 'all 0.2s ease'
                         }}
@@ -567,13 +567,13 @@ export const EmployeeAccessModal = () => {
                           <span style={{
                             fontSize: '0.74rem',
                             fontWeight: 700,
-                            color: '#16A34A',
+                            color: 'var(--ok-text)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.25rem',
                             padding: '0.25rem 0.65rem',
-                            background: '#DCFCE7',
-                            borderRadius: '6px',
+                            background: 'var(--ok-bg)',
+                            borderRadius: '999px',
                             flexShrink: 0
                           }}>
                             <CheckCircle2 size={13} /> Granted

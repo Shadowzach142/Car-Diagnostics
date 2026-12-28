@@ -172,8 +172,8 @@ export const DriverDetailModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
+      <div className="modal-box emp-profile-modal" style={{ maxWidth: '640px' }} onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="modal-box-header">
           <div className="modal-box-title">
@@ -204,8 +204,8 @@ export const DriverDetailModal = () => {
               width: '52px',
               height: '52px',
               borderRadius: '50%',
-              background: '#1E293B',
-              color: '#FFFFFF',
+              background: 'var(--cta-bg)',
+              color: 'var(--cta-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -287,7 +287,7 @@ export const DriverDetailModal = () => {
           {activeTab === 'overview' ? (
             <>
               {/* Station & Contact Phone (Subtle 2-Box Info Grid matching Car Profiling) */}
-              <div className="responsive-grid-2" style={{
+              <div className="responsive-grid-2 emp-profile-info-grid" style={{
                 gap: '0.75rem',
                 marginBottom: '1rem'
               }}>
@@ -333,28 +333,29 @@ export const DriverDetailModal = () => {
                 );
                 const badgeStyle =
                   licState.tone === 'expired'
-                    ? { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626' }
+                    ? { bg: 'var(--bad-bg)', border: 'transparent', color: 'var(--bad-text)' }
                     : licState.tone === 'expiring'
-                    ? { bg: '#FFFBEB', border: '#FDE68A', color: '#B45309' }
-                    : { bg: '#ECFDF5', border: '#A7F3D0', color: '#059669' };
+                    ? { bg: 'var(--warn-bg)', border: 'transparent', color: 'var(--warn-text)' }
+                    : { bg: 'var(--ok-bg)', border: 'transparent', color: 'var(--ok-text)' };
 
                 return (
                   <div
+                    className="emp-profile-lic-card"
                     style={{
                       marginBottom: '1rem',
                       background:
                         licState.tone === 'expired'
-                          ? '#FEF2F2'
+                          ? 'var(--bad-bg)'
                           : licState.tone === 'expiring'
-                          ? '#FFFBEB'
+                          ? 'var(--warn-bg)'
                           : 'var(--bg-surface-subtle)',
                       border:
                         licState.tone === 'expired'
-                          ? '1.5px solid #FCA5A5'
+                          ? '1px solid var(--bad-dot)'
                           : licState.tone === 'expiring'
-                          ? '1.5px solid #FDE68A'
+                          ? '1px solid var(--warn-dot)'
                           : '1px solid var(--border-light)',
-                      borderRadius: '8px',
+                      borderRadius: '12px',
                       padding: '0.75rem 0.9rem'
                     }}
                   >

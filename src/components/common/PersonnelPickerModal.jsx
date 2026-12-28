@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import {
   X,
   Users,
@@ -34,6 +35,8 @@ export const PersonnelPickerField = ({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
+
+  useModalBackHandler(open, () => setOpen(false));
 
   const normalizedValue = (value || '').split(' (')[0].trim().toLowerCase();
 
@@ -93,7 +96,7 @@ export const PersonnelPickerField = ({
           justifyContent: 'space-between',
           gap: '0.65rem',
           padding: '0.5rem 0.7rem',
-          borderRadius: '10px',
+          borderRadius: '12px',
           background: 'var(--bg-surface)',
           border: '1px solid var(--border-light)'
         }}
@@ -103,9 +106,9 @@ export const PersonnelPickerField = ({
             style={{
               width: '34px',
               height: '34px',
-              borderRadius: '9px',
-              background: '#1E293B',
-              color: '#FFFFFF',
+              borderRadius: '12px',
+              background: 'var(--cta-bg)',
+              color: 'var(--cta-text)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -140,7 +143,7 @@ export const PersonnelPickerField = ({
 
       {open && (
         <div
-          className="modal-overlay"
+          className="modal-overlay emp-mobile-modal-overlay"
           style={{ zIndex: 1300 }}
           onClick={(e) => {
             e.stopPropagation();
@@ -148,7 +151,7 @@ export const PersonnelPickerField = ({
           }}
         >
           <div
-            className="modal-box"
+            className="modal-box mobile-form-modal"
             style={{ maxWidth: '580px' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -207,7 +210,7 @@ export const PersonnelPickerField = ({
                         textAlign: 'left',
                         background: 'var(--bg-surface-subtle)',
                         border: '1px solid var(--border-light)',
-                        borderRadius: '10px',
+                        borderRadius: '14px',
                         padding: '0.8rem 0.9rem',
                         cursor: 'pointer',
                         display: 'flex',
@@ -268,7 +271,7 @@ export const PersonnelPickerField = ({
                               justifyContent: 'space-between',
                               gap: '0.65rem',
                               padding: '0.6rem 0.8rem',
-                              borderRadius: '9px',
+                              borderRadius: '12px',
                               border: isSelected ? '1.5px solid var(--text-main)' : '1px solid var(--border-light)',
                               background: isSelected ? 'var(--bg-surface-subtle)' : 'var(--bg-surface)',
                               cursor: 'pointer'
@@ -279,9 +282,9 @@ export const PersonnelPickerField = ({
                                 style={{
                                   width: '32px',
                                   height: '32px',
-                                  borderRadius: '8px',
-                                  background: '#1E293B',
-                                  color: '#FFFFFF',
+                                  borderRadius: '12px',
+                                  background: 'var(--cta-bg)',
+                                  color: 'var(--cta-text)',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',

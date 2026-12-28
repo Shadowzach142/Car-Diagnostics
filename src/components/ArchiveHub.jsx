@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { getVehicleImage, getVehicleOrCr } from '../data/fleetData';
 import { truncateWords } from '../utils/formatters';
@@ -6,6 +6,8 @@ import { formatDate, tripRouteLabel } from '../utils/driverHelpers';
 import {
   FolderArchive,
   ChevronRight,
+  ChevronDown,
+  Check,
   ArrowLeft,
   FileText,
   Wrench,
@@ -67,6 +69,19 @@ export const ArchiveHub = () => {
   const [branchFilter, setBranchFilter] = useState('ALL');
   const [deptFilter, setDeptFilter] = useState('ALL');
   const [activeReportModal, setActiveReportModal] = useState(null);
+  const [catMenuOpen, setCatMenuOpen] = useState(false);
+  const catMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!catMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target)) {
+        setCatMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [catMenuOpen]);
 
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
 
@@ -533,11 +548,85 @@ export const ArchiveHub = () => {
     );
   };
 
+  const archiveCategories = useMemo(() => {
+    const items = [
+      { id: 'REPORTS', label: 'Reports Archive', count: filteredReports.length, Icon: FileText },
+      { id: 'MAINTENANCE', label: 'Maintenance History', count: filteredMaintenance.length, Icon: Wrench }
+    ];
+    if (!isMechanic) {
+      items.push(
+        { id: 'DRIVERS', label: 'Driver History', count: filteredDrivers.length, Icon: Users },
+        { id: 'TRIPS', label: 'Trip Logs', count: filteredTrips.length, Icon: Route },
+        { id: 'PAPERWORK', label: 'Paperwork History', count: filteredPaperwork.length, Icon: CalendarDays }
+      );
+    }
+    return items;
+  }, [isMechanic, filteredReports.length, filteredMaintenance.length, filteredDrivers.length, filteredTrips.length, filteredPaperwork.length]);
+
+  const activeCategory = archiveCategories.find((c) => c.id === activeSection) || archiveCategories[0];
+  const ActiveCategoryIcon = activeCategory?.Icon || FileText;
+
   return (
     <div className="page">
       {/* Top Toolbar: Separate Tabs for Reports vs Maintenance History vs Driver History */}
-      <div className="page-toolbar">
-        <div className="segmented" role="tablist" aria-label="Archive category tabs">
+      <div className="page-toolbar archive-mobile-toolbar">
+        {/* Mobile (< 768px): Compact Category Dropdown Selector */}
+        <div className="archive-mobile-cat-picker" ref={catMenuRef}>
+          <button
+            type="button"
+            className="archive-mobile-cat-btn"
+            aria-haspopup="listbox"
+            aria-expanded={catMenuOpen}
+            onClick={() => setCatMenuOpen((prev) => !prev)}
+          >
+            <span className="archive-mobile-cat-btn-left">
+              <ActiveCategoryIcon size={15} />
+              <span className="archive-mobile-cat-btn-label">{activeCategory?.label}</span>
+              <span className="archive-mobile-cat-count">{activeCategory?.count ?? 0}</span>
+            </span>
+            <ChevronDown
+              size={15}
+              style={{
+                flexShrink: 0,
+                color: 'var(--text-muted)',
+                transform: catMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 150ms ease'
+              }}
+            />
+          </button>
+
+          {catMenuOpen && (
+            <div className="archive-mobile-cat-menu" role="listbox" aria-label="Archive categories">
+              {archiveCategories.map(({ id, label, count, Icon }) => {
+                const isSelected = activeSection === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={`archive-mobile-cat-option ${isSelected ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setActiveSection(id);
+                      setSelectedMonthKey(null);
+                      setCatMenuOpen(false);
+                    }}
+                  >
+                    <span className="archive-mobile-cat-option-left">
+                      <Icon size={15} />
+                      <span>{label}</span>
+                      <span className="archive-mobile-cat-count">{count}</span>
+                    </span>
+                    {isSelected && <Check size={14} style={{ flexShrink: 0 }} />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop (>= 769px): Segmented Category Tabs */}
+        <div className="segmented archive-cat-tabs no-scrollbar" role="tablist" aria-label="Archive category tabs">
           <button
             type="button"
             role="tab"
@@ -620,47 +709,49 @@ export const ArchiveHub = () => {
           )}
         </div>
 
-        <select
-          className="form-select toolbar-select"
-          value={vehicleFilter}
-          onChange={(e) => setVehicleFilter(e.target.value)}
-          aria-label="Filter archive by vehicle"
-        >
-          <option value="ALL">All vehicles</option>
-          {vehicles.map((v) => (
-            <option key={v.id} value={v.code}>
-              {v.plateNo || v.code} &bull; {v.code}
-            </option>
-          ))}
-        </select>
-
-        {activeSection === 'TRIPS' && !isMechanic && (
+        <div className="archive-filter-row">
           <select
             className="form-select toolbar-select"
-            value={deptFilter}
-            onChange={(e) => setDeptFilter(e.target.value)}
-            aria-label="Filter trip logs by department"
+            value={vehicleFilter}
+            onChange={(e) => setVehicleFilter(e.target.value)}
+            aria-label="Filter archive by vehicle"
           >
-            <option value="ALL">All departments</option>
-            {tripDepartments.map((d) => (
-              <option key={d} value={d}>{d}</option>
+            <option value="ALL">All vehicles</option>
+            {vehicles.map((v) => (
+              <option key={v.id} value={v.code}>
+                {v.plateNo || v.code} &bull; {v.code}
+              </option>
             ))}
           </select>
-        )}
 
-        <select
-          className="form-select toolbar-select"
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          aria-label="Filter archive by branch"
-        >
-          <option value="ALL">All branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.municipality}>
-              {b.municipality}
-            </option>
-          ))}
-        </select>
+          <select
+            className="form-select toolbar-select"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label="Filter archive by branch"
+          >
+            <option value="ALL">All branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.municipality}>
+                {b.municipality}
+              </option>
+            ))}
+          </select>
+
+          {activeSection === 'TRIPS' && !isMechanic && (
+            <select
+              className="form-select toolbar-select archive-dept-select"
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+              aria-label="Filter trip logs by department"
+            >
+              <option value="ALL">All departments</option>
+              {tripDepartments.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          )}
+        </div>
 
         {(vehicleFilter !== 'ALL' || branchFilter !== 'ALL' || deptFilter !== 'ALL') && (
           <button
@@ -678,7 +769,7 @@ export const ArchiveHub = () => {
 
         <span className="spacer" />
 
-        <span className="stat-chip">
+        <span className="stat-chip archive-desktop-months-chip">
           Months <strong>{monthGroups.length}</strong>
         </span>
       </div>
@@ -689,6 +780,10 @@ export const ArchiveHub = () => {
             {monthGroups.length === 0 ? (
               <div className="empty-state">No archived records found for this category.</div>
             ) : (
+              <>
+              <div className="archive-mobile-months-label">
+                <span>MONTHS &middot; {monthGroups.length}</span>
+              </div>
               <div
                 style={{
                   display: 'grid',
@@ -852,6 +947,7 @@ export const ArchiveHub = () => {
                   );
                 })}
               </div>
+              </>
             )}
           </div>
         ) : (
@@ -923,7 +1019,8 @@ export const ArchiveHub = () => {
 
             {/* 1. SEPARATE REPORTS TABLE */}
             {activeSection === 'REPORTS' && (
-              <div className="table-wrap">
+              <>
+              <div className="table-wrap desktop-only-table">
                 <table className="data-table" aria-label={`Archived reports for ${activeGroup.label}`}>
                   <thead>
                     <tr>
@@ -1001,11 +1098,47 @@ export const ArchiveHub = () => {
                   </tbody>
                 </table>
               </div>
+
+              <div className="mobile-list-stack">
+                {activeGroup.reports.map((r) => (
+                  <div
+                    key={`m-${r.id}`}
+                    className="mobile-list-row"
+                    onClick={() => setActiveReportModal(r.rawReport)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <strong style={{ fontSize: '0.86rem', color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
+                        {r.plateNo || r.vehicleCode} <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>&middot; {r.vehicleCode}</span>
+                      </strong>
+                      <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0 }}>{r.date}</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '3px' }}>{r.title}</div>
+                    {r.summary && (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.summary}</div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem' }}>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {r.actor} &middot; {r.voucherNo}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        style={{ minHeight: '28px', padding: '0 0.65rem', fontSize: '0.72rem', flexShrink: 0 }}
+                        onClick={(e) => { e.stopPropagation(); setActiveReportModal(r.rawReport); }}
+                      >
+                        <Eye size={12} /> View
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
 
             {/* 2. SEPARATE MAINTENANCE HISTORY TABLE */}
             {activeSection === 'MAINTENANCE' && (
-              <div className="table-wrap">
+              <>
+              <div className="table-wrap desktop-only-table">
                 <table className="data-table" aria-label={`Maintenance history for ${activeGroup.label}`}>
                   <thead>
                     <tr>
@@ -1050,11 +1183,34 @@ export const ArchiveHub = () => {
                   </tbody>
                 </table>
               </div>
+
+              <div className="mobile-list-stack">
+                {activeGroup.maintenance.map((m) => (
+                  <div key={`m-${m.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <strong style={{ fontSize: '0.86rem', color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
+                        {m.plateNo || m.vehicleCode} <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>&middot; {m.vehicleCode}</span>
+                      </strong>
+                      <span className={`badge ${m.isCompleted ? 'badge-ok' : 'badge-warn'}`} style={{ fontSize: '0.68rem' }}>{m.status}</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '3px' }}>{m.title}</div>
+                    {m.summary && (
+                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>{m.summary}</div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.4rem', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.specialist}</span>
+                      <span className="mono" style={{ flexShrink: 0 }}>{m.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
 
             {/* 3. SEPARATE DRIVER HISTORY TABLE */}
             {activeSection === 'DRIVERS' && (
-              <div className="table-wrap">
+              <>
+              <div className="table-wrap desktop-only-table">
                 <table className="data-table" aria-label={`Driver history for ${activeGroup.label}`}>
                   <thead>
                     <tr>
@@ -1098,11 +1254,31 @@ export const ArchiveHub = () => {
                   </tbody>
                 </table>
               </div>
+
+              <div className="mobile-list-stack">
+                {activeGroup.drivers.map((d) => (
+                  <div key={`m-${d.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <strong style={{ fontSize: '0.86rem', color: 'var(--text-main)' }}>{d.driverName}</strong>
+                      <span className="badge badge-muted" style={{ fontSize: '0.68rem' }}>{d.actionLabel}</span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-secondary)', marginTop: '3px' }}>
+                      {d.plateNo || d.vehicleCode} &middot; {d.title}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      <span>{d.department}</span>
+                      <span className="mono">{d.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
 
             {/* 4. SEPARATE PAPERWORK & REGISTRATION HISTORY TABLE */}
             {activeSection === 'PAPERWORK' && (
-              <div className="table-wrap">
+              <>
+              <div className="table-wrap desktop-only-table">
                 <table className="data-table" aria-label={`Paperwork history for ${activeGroup.label}`}>
                   <thead>
                     <tr>
@@ -1141,6 +1317,26 @@ export const ArchiveHub = () => {
                   </tbody>
                 </table>
               </div>
+
+              <div className="mobile-list-stack">
+                {activeGroup.paperwork.map((p) => (
+                  <div key={`m-${p.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                      <strong style={{ fontSize: '0.86rem', color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
+                        {p.plateNo || p.vehicleCode}
+                      </strong>
+                      <span className="badge badge-muted" style={{ fontSize: '0.68rem' }}>{p.status}</span>
+                    </div>
+                    <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '3px' }}>{p.title}</div>
+                    <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>Ref: {p.referenceNo}</div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.35rem', fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.agency}</span>
+                      <span className="mono" style={{ flexShrink: 0 }}>{p.date} &rarr; {p.expiryDate}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              </>
             )}
 
             {/* 5. TRIP LOGS ARCHIVE (SUMMARIES + FLEET-WIDE TABLE) */}
@@ -1190,7 +1386,7 @@ export const ArchiveHub = () => {
                   </div>
                 )}
 
-                <div className="table-wrap">
+                <div className="table-wrap desktop-only-table">
                   <table className="data-table" aria-label={`Trip logs for ${activeGroup.label}`}>
                     <thead>
                       <tr>
@@ -1297,6 +1493,63 @@ export const ArchiveHub = () => {
                       ))}
                     </tbody>
                   </table>
+                </div>
+
+                <div className="mobile-list-stack">
+                  {activeGroup.trips.map((t) => (
+                    <div key={`m-trip-${t.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                        <strong style={{ fontSize: '0.84rem', color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {t.routeLabel}{t.roundTrip ? ' ⇄' : ''}
+                        </strong>
+                        <span className="badge badge-ok mono" style={{ flexShrink: 0, fontSize: '0.72rem' }}>
+                          {t.distanceKm.toLocaleString()} km
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                        <strong>{t.driverName}</strong> &middot; {t.plateNo || t.vehicleCode}
+                      </div>
+                      {(t.notes || t.purpose) && (
+                        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          {t.notes || t.purpose}
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem' }}>
+                        <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          {formatDate(t.date)} &middot; {INPUT_MODE_LABEL[t.inputMode] || t.inputMode}
+                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          {t.vehicleObj && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              style={{ minHeight: '28px', padding: '0 0.6rem', fontSize: '0.72rem' }}
+                              onClick={() => {
+                                setSelectedVehicle(t.vehicleObj);
+                                setModalType('vehicle-detail');
+                              }}
+                            >
+                              <Eye size={12} /> View
+                            </button>
+                          )}
+                          {isDirector && deleteTripLog && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              style={{ minHeight: '28px', padding: '0 0.55rem', fontSize: '0.72rem', color: 'var(--bad-text)', background: 'var(--bad-bg)' }}
+                              onClick={() => {
+                                if (window.confirm('Delete this trip log? This cannot be undone.')) {
+                                  deleteTripLog(t.id);
+                                }
+                              }}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

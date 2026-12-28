@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { DEFAULT_EDITABLES, getVehicleImage } from '../data/fleetData';
 import { PersonnelPickerField } from './common/PersonnelPickerModal';
 import { DateRangeCalendarField } from './common/DateRangeCalendarModal';
@@ -57,6 +58,23 @@ const getInitials = (name) =>
     .join('')
     .toUpperCase() || 'MC';
 
+const formatShortDateRange = (startStr, endStr) => {
+  const fmt = (s) => {
+    if (!s) return '';
+    const [y, m, d] = String(s).split('-').map(Number);
+    if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return s;
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+  const sLabel = fmt(startStr);
+  if (!endStr || endStr <= startStr) return sLabel;
+  const [, sm] = String(startStr).split('-');
+  const [, em, ed] = String(endStr).split('-');
+  if (sm && sm === em && ed) {
+    return `${sLabel}–${Number(ed)}`;
+  }
+  return `${sLabel}–${fmt(endStr)}`;
+};
+
 const getChecklistForWO = (wo, isDone) => {
   if (Array.isArray(wo.checklistItems) && wo.checklistItems.length > 0) {
     return wo.checklistItems;
@@ -101,6 +119,11 @@ export const MaintenanceHub = () => {
 
   const [branchFilter, setBranchFilter] = useState('ALL');
   const [activeWOId, setActiveWOId] = useState(null);
+  const [expandedCardIds, setExpandedCardIds] = useState({});
+
+  const toggleCardExpand = (woId) => {
+    setExpandedCardIds(prev => ({ ...prev, [woId]: !prev[woId] }));
+  };
 
   const focusedWoIds = Array.isArray(focusedMaintenanceIds)
     ? focusedMaintenanceIds
@@ -141,6 +164,10 @@ export const MaintenanceHub = () => {
   const [reportNextDate, setReportNextDate] = useState('');
   const [reportExtraItems, setReportExtraItems] = useState([]);
   const [reportExtraInput, setReportExtraInput] = useState('');
+
+  useModalBackHandler(Boolean(activeWOId), () => setActiveWOId(null));
+  useModalBackHandler(Boolean(reportModalWO), () => setReportModalWO(null));
+  useModalBackHandler(Boolean(deleteConfirmWO), () => setDeleteConfirmWO(null));
   const [collapsedCols, setCollapsedCols] = useState(() => {
     const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 768;
     return { forMaint: false, inMaint: false, done: isNarrow };
@@ -450,250 +477,400 @@ export const MaintenanceHub = () => {
     const doneCount = items.filter(i => i.done).length;
     const totalCount = items.length;
     const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+    const isExpanded = !!expandedCardIds[wo.id];
+    const scheduled = isWorkOrderScheduled(wo);
+    const schedStart = wo.scheduledDate || wo.targetCompletion;
+    const schedEnd = wo.targetCompletion && wo.targetCompletion > schedStart ? wo.targetCompletion : null;
+    const shortRange = schedStart ? formatShortDateRange(schedStart, schedEnd) : '';
 
     return (
       <div
         key={wo.id}
         id={`wo-card-${wo.id}`}
-        className={focusedWoIds.includes(wo.id) ? 'health-focus-pulse' : ''}
-        onClick={() => openDrawer(wo)}
+        className={`wo-collapsible-card${focusedWoIds.includes(wo.id) ? ' health-focus-pulse' : ''}${isExpanded ? ' is-expanded' : ''}`}
         style={{
           background: 'var(--bg-surface)',
           border: '1px solid var(--border-hairline)',
-          borderRadius: '18px',
-          padding: '1rem 1.05rem',
-          cursor: 'pointer',
+          borderRadius: '16px',
+          padding: '0.875rem',
           boxShadow: 'var(--shadow-card)',
-          transition: 'box-shadow 0.15s ease'
+          transition: 'box-shadow 0.15s ease, border-color 0.15s ease'
         }}
       >
-        {/* Top Row: Small Vehicle Thumbnail + Plate + Code Pill */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+        {/* Collapsible Card Header (Essentials Only — Click to Expand/Collapse) */}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={isExpanded}
+          onClick={() => toggleCardExpand(wo.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleCardExpand(wo.id);
+            }
+          }}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.55rem',
+            cursor: 'pointer'
+          }}
+        >
+          {/* Row 1: Compact 40x40 Thumbnail + Plate/Code + 1-Line Task Title + Chevron */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0 }}>
             <img
               src={getVehicleImage(v || { code: wo.vehicleCode })}
               alt={wo.vehicleCode}
               style={{
-                width: '42px',
-                height: '30px',
-                borderRadius: '8px',
+                width: '40px',
+                height: '40px',
+                borderRadius: '11px',
                 objectFit: 'cover',
                 background: 'var(--bg-surface-subtle)',
                 flexShrink: 0
               }}
             />
-            <span
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: 'var(--text-main)',
-                fontVariantNumeric: 'tabular-nums'
-              }}
-            >
-              {wo.plateNo || v?.plateNo || wo.vehicleCode}
-            </span>
-          </div>
-          <span
-            className="mono"
-            style={{
-              fontSize: '0.72rem',
-              fontWeight: 500,
-              color: 'var(--text-muted)',
-              background: 'var(--bg-surface-subtle)',
-              borderRadius: '999px',
-              padding: '2px 8px',
-              flexShrink: 0
-            }}
-          >
-            {wo.vehicleCode}
-          </span>
-        </div>
-
-        {/* Service Title & Subtitle */}
-        <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: 1.3 }}>
-          {wo.type}
-        </div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px', marginBottom: columnType === 'forMaint' ? '0.55rem' : '0.7rem' }}>
-          {wo.category || 'Maintenance Service'} &bull;{' '}
-          {wo.assignedMechanic ? shortPerson(wo.assignedMechanic) : 'Unassigned'}
-        </div>
-
-        {/* For Maintenance Scheduling Status Pill (Scheduled vs Unscheduled) */}
-        {columnType === 'forMaint' && (() => {
-          const scheduled = isWorkOrderScheduled(wo);
-          const schedStart = wo.scheduledDate || wo.targetCompletion;
-          const schedEnd = wo.targetCompletion && wo.targetCompletion > schedStart ? wo.targetCompletion : null;
-          return (
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                <span
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    color: 'var(--text-main)',
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {wo.plateNo || v?.plateNo || wo.vehicleCode}
+                </span>
+                <span
+                  className="mono"
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 500,
+                    color: 'var(--text-muted)',
+                    background: 'var(--bg-surface-subtle)',
+                    borderRadius: '999px',
+                    padding: '1px 7px',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {wo.vehicleCode}
+                </span>
+              </div>
               <div
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.45rem',
-                  flexWrap: 'wrap',
-                  padding: '0.45rem 0.7rem',
-                  borderRadius: '12px',
-                  marginBottom: '0.7rem',
-                  background: scheduled ? 'var(--info-bg)' : 'var(--warn-bg)',
-                  fontSize: '0.74rem'
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  color: 'var(--text-main)',
+                  lineHeight: 1.3,
+                  marginTop: '2px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
                 }}
+                title={wo.type}
               >
-              <span style={{ fontWeight: 500, color: scheduled ? 'var(--info-text)' : 'var(--warn-text)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                <CalendarDays size={12} />
-                {scheduled ? 'Scheduled · Awaiting Confirmation' : 'Unscheduled · Needs Date & Mechanic'}
-              </span>
-              {scheduled && schedStart && (
-                <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--info-text)' }}>
-                  {schedEnd ? `${schedStart} → ${schedEnd}` : schedStart}
-                </span>
-              )}
+                {wo.type}
+              </div>
             </div>
-          );
-        })()}
-
-        {/* Checklist Progress */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.733rem', fontWeight: 500, letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.32rem' }}>
-          <span>CHECKLIST TASKS</span>
-          <span className="mono">{doneCount}/{totalCount} DONE</span>
-        </div>
-        <div style={{
-          height: '4px',
-          width: '100%',
-          background: 'var(--track-bg)',
-          borderRadius: '999px',
-          overflow: 'hidden',
-          marginBottom: '0.7rem'
-        }}>
-          <div style={{
-            height: '100%',
-            width: `${pct}%`,
-            background: isDoneCol ? 'var(--ok-dot)' : 'var(--cta-bg)',
-            borderRadius: '999px',
-            transition: 'width 0.2s ease'
-          }} />
-        </div>
-
-        {/* Done Card Note & Next Interval Summary */}
-        {isDoneCol && (wo.mechanicNote || wo.description || wo.nextIntervalKm || wo.nextTargetDate) && (
-          <div style={{
-            background: 'var(--bg-surface-subtle)',
-            borderRadius: '12px',
-            padding: '0.55rem 0.75rem',
-            marginBottom: '0.7rem',
-            fontSize: '0.76rem',
-            color: 'var(--text-secondary)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.2rem'
-          }}>
-            {(wo.mechanicNote || wo.description) && (
-              <div style={{ color: 'var(--text-main)', fontWeight: 500, lineHeight: 1.35 }}>
-                &ldquo;{wo.mechanicNote || wo.description}&rdquo;
-              </div>
-            )}
-            {(wo.nextIntervalKm || wo.nextTargetDate) && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>
-                {wo.nextIntervalKm && <span className="mono">Next: +{Number(wo.nextIntervalKm).toLocaleString()} km</span>}
-                {wo.nextTargetDate && <span className="mono">&bull; Due: {wo.nextTargetDate}</span>}
-              </div>
-            )}
+            <ChevronDown
+              size={16}
+              className={`wo-card-chevron${isExpanded ? ' rotated' : ''}`}
+            />
           </div>
-        )}
 
-        {/* Card Action Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', paddingTop: '0.7rem', borderTop: '1px solid var(--divider-inner)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              style={{ minHeight: '30px', padding: '0 0.75rem', fontSize: '0.76rem' }}
-              onClick={(e) => handleOpenVehicleProfile(e, wo.vehicleCode)}
-              title={`View ${wo.vehicleCode} profile & details`}
-            >
-              <Eye size={12} /> View Car
-            </button>
-            {!isMechanic && (
-              <button
-                type="button"
-                className="btn btn-sm btn-outline"
+          {/* Row 2: Compact Status / Schedule Pill */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
+            {columnType === 'forMaint' && (
+              <span
                 style={{
-                  minHeight: '30px',
-                  width: '30px',
-                  padding: 0,
-                  background: 'var(--bad-bg)',
-                  color: 'var(--bad-text)',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  gap: '0.3rem',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: scheduled ? 'var(--info-bg)' : 'var(--warn-bg)',
+                  color: scheduled ? 'var(--info-text)' : 'var(--warn-text)',
+                  fontSize: '0.72rem',
+                  fontWeight: 500,
+                  fontVariantNumeric: 'tabular-nums',
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
                 }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeleteConfirmWO(wo);
-                }}
-                title="Delete work order (accidental entry)"
-                aria-label={`Delete ${wo.vehicleCode} work order`}
               >
-                <Trash2 size={13} />
-              </button>
+                <CalendarDays size={11} style={{ flexShrink: 0 }} />
+                {scheduled
+                  ? `Scheduled${shortRange ? ` · ${shortRange}` : ''}`
+                  : 'Unscheduled'}
+              </span>
             )}
+
+            {columnType === 'inMaint' && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'var(--warn-bg)',
+                  color: 'var(--warn-text)',
+                  fontSize: '0.72rem',
+                  fontWeight: 500,
+                  fontVariantNumeric: 'tabular-nums'
+                }}
+              >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--warn-dot)' }} aria-hidden="true" />
+                In Progress &middot; {doneCount}/{totalCount} done
+              </span>
+            )}
+
+            {columnType === 'done' && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  background: 'var(--ok-bg)',
+                  color: 'var(--ok-text)',
+                  fontSize: '0.72rem',
+                  fontWeight: 500,
+                  fontVariantNumeric: 'tabular-nums'
+                }}
+              >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--ok-dot)' }} aria-hidden="true" />
+                Completed{wo.dateCompleted ? ` · ${formatShortDateRange(wo.dateCompleted)}` : ` · ${doneCount}/${totalCount}`}
+              </span>
+            )}
+
+            <span className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-light)', flexShrink: 0 }}>
+              {doneCount}/{totalCount}
+            </span>
           </div>
-
-          {columnType === 'forMaint' && isMechanic && (
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              style={{ minHeight: '30px', padding: '0.2rem 0.7rem', fontSize: '0.74rem', borderRadius: '7px' }}
-              onClick={(e) => handleStartMaintenance(e, wo)}
-              title="Confirm schedule and move to Under Maintenance"
-            >
-              <Play size={11} /> Confirm &amp; Start
-            </button>
-          )}
-
-          {columnType === 'forMaint' && !isMechanic && !isWorkOrderScheduled(wo) && (
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              style={{ minHeight: '30px', padding: '0.2rem 0.7rem', fontSize: '0.74rem', borderRadius: '7px' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                openDrawer(wo);
-              }}
-              title="Assign mechanic and schedule date"
-            >
-              <CalendarDays size={12} /> Schedule
-            </button>
-          )}
-
-          {columnType === 'inMaint' && (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline"
-              style={{ minHeight: '30px', padding: '0.2rem 0.7rem', fontSize: '0.74rem', borderRadius: '7px' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                openDrawer(wo);
-              }}
-            >
-              Checklist
-            </button>
-          )}
-
-          {columnType === 'done' && (
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              style={{ minHeight: '30px', padding: '0.2rem 0.75rem', fontSize: '0.74rem', borderRadius: '7px' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                openReportModal(wo);
-              }}
-              title="Leave completion note, set next service interval, and send to Reports"
-            >
-              <Archive size={12} /> Send to Reports
-            </button>
-          )}
         </div>
+
+        {/* Expanded Secondary Details Section (Revealed on Click) */}
+        {isExpanded && (
+          <div
+            style={{
+              marginTop: '0.75rem',
+              paddingTop: '0.75rem',
+              borderTop: '1px solid var(--divider-inner)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.7rem'
+            }}
+          >
+            {/* Service Category & Assigned Specialist */}
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.35 }}>
+              <span style={{ fontWeight: 500, color: 'var(--text-main)' }}>
+                {wo.category || 'Maintenance Service'}
+              </span>
+              {' '}&bull;{' '}
+              <span>{wo.assignedMechanic ? shortPerson(wo.assignedMechanic) : 'Unassigned'}</span>
+            </div>
+
+            {/* Interactive Checklist Tasks Progress Block */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                openDrawer(wo);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openDrawer(wo);
+                }
+              }}
+              title="Open interactive checklist & work order details"
+              style={{
+                background: 'var(--bg-surface-subtle)',
+                borderRadius: '12px',
+                padding: '0.55rem 0.7rem',
+                cursor: 'pointer'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>
+                <span>CHECKLIST TASKS</span>
+                <span className="mono">{doneCount}/{totalCount} DONE</span>
+              </div>
+              <div style={{
+                height: '4px',
+                width: '100%',
+                background: 'var(--track-bg)',
+                borderRadius: '999px',
+                overflow: 'hidden'
+              }}>
+                <div style={{
+                  height: '100%',
+                  width: `${pct}%`,
+                  background: isDoneCol ? 'var(--ok-dot)' : 'var(--cta-bg)',
+                  borderRadius: '999px',
+                  transition: 'width 0.2s ease'
+                }} />
+              </div>
+            </div>
+
+            {/* Done Card Note & Next Interval Summary */}
+            {isDoneCol && (wo.mechanicNote || wo.description || wo.nextIntervalKm || wo.nextTargetDate) && (
+              <div style={{
+                background: 'var(--bg-surface-subtle)',
+                borderRadius: '12px',
+                padding: '0.55rem 0.75rem',
+                fontSize: '0.76rem',
+                color: 'var(--text-secondary)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.2rem'
+              }}>
+                {(wo.mechanicNote || wo.description) && (
+                  <div style={{ color: 'var(--text-main)', fontWeight: 500, lineHeight: 1.35 }}>
+                    &ldquo;{wo.mechanicNote || wo.description}&rdquo;
+                  </div>
+                )}
+                {(wo.nextIntervalKm || wo.nextTargetDate) && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>
+                    {wo.nextIntervalKm && <span className="mono">Next: +{Number(wo.nextIntervalKm).toLocaleString()} km</span>}
+                    {wo.nextTargetDate && <span className="mono">&bull; Due: {wo.nextTargetDate}</span>}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Action Buttons (e.stopPropagation so clicks never collapse the card) */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                  onClick={(e) => handleOpenVehicleProfile(e, wo.vehicleCode)}
+                  title={`View ${wo.vehicleCode} profile & details`}
+                >
+                  <Eye size={12} /> View Car
+                </button>
+                {!isMechanic && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    style={{
+                      minHeight: '30px',
+                      width: '30px',
+                      padding: 0,
+                      background: 'var(--bad-bg)',
+                      color: 'var(--bad-text)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteConfirmWO(wo);
+                    }}
+                    title="Delete work order (accidental entry)"
+                    aria-label={`Delete ${wo.vehicleCode} work order`}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                {columnType === 'forMaint' && isMechanic && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                    onClick={(e) => handleStartMaintenance(e, wo)}
+                    title="Confirm schedule and move to Under Maintenance"
+                  >
+                    <Play size={11} /> Confirm &amp; Start
+                  </button>
+                )}
+
+                {columnType === 'forMaint' && !isMechanic && !scheduled && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDrawer(wo);
+                    }}
+                    title="Assign mechanic and schedule date"
+                  >
+                    <CalendarDays size={12} /> Schedule
+                  </button>
+                )}
+
+                {columnType === 'forMaint' && !isMechanic && scheduled && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDrawer(wo);
+                    }}
+                  >
+                    Open Checklist
+                  </button>
+                )}
+
+                {columnType === 'inMaint' && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDrawer(wo);
+                    }}
+                  >
+                    Open Checklist
+                  </button>
+                )}
+
+                {columnType === 'done' && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      style={{ minHeight: '30px', padding: '0 0.65rem', fontSize: '0.74rem' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrawer(wo);
+                      }}
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      style={{ minHeight: '30px', padding: '0 0.7rem', fontSize: '0.74rem' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openReportModal(wo);
+                      }}
+                      title="Leave completion note, set next service interval, and send to Reports"
+                    >
+                      <Archive size={12} /> Send to Reports
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -738,7 +915,9 @@ export const MaintenanceHub = () => {
               setModalType('new-wo');
             }}
           >
-            <Plus size={16} /> Add to For Maintenance
+            <Plus size={15} />
+            <span className="maint-add-label-desktop">Add to For Maintenance</span>
+            <span className="maint-add-label-mobile">Add Task</span>
           </button>
         )}
       </div>

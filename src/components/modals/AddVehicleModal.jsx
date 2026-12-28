@@ -240,10 +240,10 @@ export const AddVehicleModal = () => {
                   <ImageIcon size={15} /> Vehicle Photo
                 </label>
 
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                  {/* Photo Preview Box */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+                  {/* Photo Preview Box (Left) */}
                   <div style={{
-                    width: '120px',
+                    width: '96px',
                     height: '80px',
                     borderRadius: '12px',
                     overflow: 'hidden',
@@ -265,9 +265,9 @@ export const AddVehicleModal = () => {
                     )}
                   </div>
 
-                  {/* Upload & URL Controls */}
-                  <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {/* Upload, Remove & Hint Stacked Cleanly on the Right */}
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
                       <label className="btn btn-sm btn-outline" style={{ cursor: 'pointer', margin: 0, background: 'var(--bg-surface)' }}>
                         <Upload size={14} /> Upload photo
                         <input
@@ -292,27 +292,32 @@ export const AddVehicleModal = () => {
                           Remove
                         </button>
                       )}
-
-                      <span style={{ fontSize: '0.72rem', color: imageError ? 'var(--bad-text)' : 'var(--text-muted)', fontWeight: imageError ? 600 : 400 }}>
-                        {imageError || 'JPG, PNG, WEBP (max 2 MB)'}
-                      </span>
                     </div>
 
-                    <input
-                      type="text"
-                      className="form-input"
-                      style={{
-                        minHeight: '34px',
-                        fontSize: '0.8rem',
-                        ...(imageError && imageUrlInput.trim() ? { borderColor: '#DC2626' } : {})
-                      }}
-                      placeholder="Or paste https:// image link or /vehicles/... path"
-                      value={imageUrlInput}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setImageUrlInput(val);
-                        const trimmed = val.trim();
-                        if (!trimmed) {
+                    <span style={{ fontSize: '0.72rem', lineHeight: 1.3, color: imageError ? 'var(--bad-text)' : 'var(--text-muted)', fontWeight: imageError ? 600 : 400 }}>
+                      {imageError || 'JPG, PNG, WEBP (max 2 MB)'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Full-Width Image URL Input Underneath */}
+                <input
+                  type="text"
+                  className="form-input"
+                  style={{
+                    width: '100%',
+                    marginTop: '0.75rem',
+                    minHeight: '36px',
+                    fontSize: '0.8rem',
+                    ...(imageError && imageUrlInput.trim() ? { borderColor: '#DC2626' } : {})
+                  }}
+                  placeholder="Or paste https:// image link or /vehicles/... path"
+                  value={imageUrlInput}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setImageUrlInput(val);
+                    const trimmed = val.trim();
+                    if (!trimmed) {
                           setImageError('');
                           setImage(DEFAULT_VEHICLE_IMAGES[classification] || DEFAULT_VEHICLE_IMAGES.default);
                         } else if (isSafeVehicleImageUrl(trimmed)) {
@@ -323,8 +328,6 @@ export const AddVehicleModal = () => {
                         }
                       }}
                     />
-                  </div>
-                </div>
               </div>
             </div>
 

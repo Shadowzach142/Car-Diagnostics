@@ -33,9 +33,9 @@ const chipStyle = (active) => ({
   fontSize: '0.76rem',
   fontWeight: 600,
   cursor: 'pointer',
-  border: active ? '1px solid var(--text-main)' : '1px solid var(--border-light)',
-  background: active ? 'var(--text-main)' : 'var(--bg-surface)',
-  color: active ? '#FFFFFF' : 'var(--text-secondary)'
+  border: active ? '1px solid var(--cta-bg)' : '1px solid var(--border-light)',
+  background: active ? 'var(--cta-bg)' : 'var(--bg-surface)',
+  color: active ? 'var(--cta-text)' : 'var(--text-secondary)'
 });
 
 const fieldSubLabel = {
@@ -179,8 +179,8 @@ export const LogTripModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={close}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={close}>
+      <div className="modal-box mobile-form-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <Route size={19} />

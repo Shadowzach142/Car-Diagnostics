@@ -34,8 +34,8 @@ export const ReassignModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
+      <div className="modal-box mobile-form-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <RefreshCw size={20} color="#FBBF24" />
