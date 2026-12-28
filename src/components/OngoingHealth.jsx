@@ -17,6 +17,7 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ArrowLeft,
   CalendarDays
 } from 'lucide-react';
@@ -132,6 +133,8 @@ export const OngoingHealth = () => {
 
   const [branchFilter, setBranchFilter] = useState('ALL');
   const [diagFilter, setDiagFilter] = useState('ALL'); // 'ALL' | 'OIL' | 'BRAKES' | 'DIELECTRIC'
+  const [expandedMobileHealth, setExpandedMobileHealth] = useState({});
+  const toggleMobileHealth = (id) => setExpandedMobileHealth(prev => ({ ...prev, [id]: !prev[id] }));
 
   const focusedHealthIds = Array.isArray(focusedHealthVehicleId)
     ? focusedHealthVehicleId
@@ -563,12 +566,26 @@ export const OngoingHealth = () => {
               return true;
             });
             const isCurrentlyInMaintenance = Boolean(activeWO) && (v.status === 'IN-SHOP' || isOverdueCard || isDue);
+            const isMobileExpanded = Boolean(expandedMobileHealth[v.id]);
+            const primaryDiag = evaluatedDiags[0];
+            let primarySnippet = v.makeModel;
+            if (primaryDiag) {
+              const showKm = (primaryDiag.trackMode === 'KM' || primaryDiag.trackMode === 'BOTH') && primaryDiag.ev.remainingKm !== null;
+              if (showKm) {
+                primarySnippet = `${primaryDiag.type} · ${primaryDiag.ev.remainingKm <= 0 ? `Overdue ${Math.abs(primaryDiag.ev.remainingKm).toLocaleString()} km` : `${primaryDiag.ev.remainingKm.toLocaleString()} km left`}`;
+              } else if (primaryDiag.targetDate) {
+                primarySnippet = `${primaryDiag.type} · Due ${primaryDiag.targetDate}`;
+              } else {
+                primarySnippet = primaryDiag.type;
+              }
+            }
 
             return (
+              <React.Fragment key={v.id}>
+              {/* Desktop Vehicle Health Card (>= 769px) */}
               <div
-                key={v.id}
                 id={`health-card-${v.id}`}
-                className={`data-card ${focusedHealthIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
+                className={`data-card oh-desktop-card ${focusedHealthIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
                 style={{
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--border-hairline)',
@@ -813,6 +830,142 @@ export const OngoingHealth = () => {
                   ) : null}
                 </div>
               </div>
+
+              {/* Mobile Collapsible Vehicle Health Card (< 768px) */}
+              <div
+                className={`oh-mobile-card ${focusedHealthIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-expanded={isMobileExpanded}
+                onClick={() => toggleMobileHealth(v.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleMobileHealth(v.id);
+                  }
+                }}
+              >
+                <div className="dash-mobile-alert-head">
+                  <img src={img} alt={v.code} className="drv-veh-mobile-thumb" />
+                  <div className="dash-mobile-alert-main">
+                    <div className="drv-veh-mobile-top">
+                      <span className="drv-veh-mobile-plate">{v.plateNo || v.code}</span>
+                      <span className="mono drv-veh-mobile-code">{v.code}</span>
+                      <span className={`badge ${isOverdueCard ? 'badge-danger' : isDue ? 'badge-warning' : 'badge-success'} dash-mobile-alert-badge`}>
+                        <span className="status-dot" aria-hidden="true" />
+                        {isOverdueCard ? 'Overdue' : isDue ? 'Service Soon' : 'Healthy'}
+                      </span>
+                    </div>
+                    <div className="dash-mobile-alert-issue">{primarySnippet}</div>
+                  </div>
+                  <ChevronDown size={16} className={`dash-mobile-alert-chevron${isMobileExpanded ? ' rotated' : ''}`} />
+                </div>
+
+                {isMobileExpanded && (
+                  <div className="dash-mobile-alert-body" style={{ gap: '0.55rem' }}>
+                    <div className="dash-mobile-alert-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.makeModel} &middot; {branchName(v.branchId)}</span>
+                      <span className="mono" style={{ flexShrink: 0, fontWeight: 600, color: 'var(--text-main)' }}>{odo.toLocaleString()} km</span>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                      {evaluatedDiags.map(d => {
+                        const { ev } = d;
+                        const showKmBar = (d.trackMode === 'KM' || d.trackMode === 'BOTH') && ev.remainingKm !== null;
+                        const displayStatus = showKmBar ? ev.kmStatus : ev.dateStatus;
+                        const isOverdue = displayStatus === 'OVERDUE';
+                        const isSoon = displayStatus === 'DUE_SOON';
+                        let badgeLabel = 'Healthy';
+                        if (showKmBar) {
+                          badgeLabel = ev.remainingKm <= 0
+                            ? `Overdue ${Math.abs(ev.remainingKm).toLocaleString()} km`
+                            : `${ev.remainingKm.toLocaleString()} km left`;
+                        } else if (d.targetDate) {
+                          badgeLabel = d.targetDate;
+                        }
+                        const barColor = isOverdue ? 'var(--bad-dot)' : isSoon ? 'var(--warn-dot)' : 'var(--ok-dot)';
+                        const barWidthPct = showKmBar ? ev.healthPct : ev.dateHealthPct;
+
+                        return (
+                          <div
+                            key={`m-${d.id}`}
+                            onClick={isReadOnly ? undefined : (e) => { e.stopPropagation(); openDiagnosticsModal(v, d); }}
+                            style={{
+                              padding: '0.5rem 0.65rem',
+                              borderRadius: '12px',
+                              background: 'var(--bg-surface-subtle)'
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+                              <span style={{ fontWeight: 600, fontSize: '0.76rem', color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {d.type}
+                              </span>
+                              <span className={`badge ${isOverdue ? 'badge-danger' : isSoon ? 'badge-warning' : 'badge-success'} dash-mobile-alert-badge`}>
+                                {badgeLabel}
+                              </span>
+                            </div>
+                            <div style={{ height: '4px', background: 'var(--track-bg)', borderRadius: '999px', overflow: 'hidden' }}>
+                              <div style={{ width: `${barWidthPct}%`, height: '100%', background: barColor, borderRadius: '999px' }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="dash-mobile-alert-actions" style={{ justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusedProfileVehicleId(v.id);
+                            setActiveTab('profiling');
+                          }}
+                        >
+                          <Eye size={13} /> Profile
+                        </button>
+                        {isDirector && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDiagnosticsModal(v);
+                            }}
+                          >
+                            <Sliders size={13} /> Edit
+                          </button>
+                        )}
+                      </div>
+                      {isCurrentlyInMaintenance ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveTab('maintenance');
+                          }}
+                        >
+                          In Maintenance <ArrowRight size={12} />
+                        </button>
+                      ) : isDirector ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openSendToMaintenanceModal(v);
+                          }}
+                        >
+                          <Wrench size={12} /> To Maintenance
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+              </div>
+              </React.Fragment>
             );
           })}
         </div>
@@ -820,8 +973,8 @@ export const OngoingHealth = () => {
 
       {/* Modal: Edit / Add Vehicle Diagnostics & Intervals (By KM or Date) */}
       {isDirector && diagModalVehicle && editingDiag && (
-        <div className="modal-overlay" onClick={() => setDiagModalVehicleId(null)}>
-          <div className="modal-box" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setDiagModalVehicleId(null)}>
+          <div className="modal-box mobile-form-modal" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Sliders size={18} color="var(--primary)" />
@@ -999,9 +1152,9 @@ export const OngoingHealth = () => {
                           className="btn btn-xs"
                           onClick={() => setEditingDiag(prev => ({ ...prev, trackMode: m.id }))}
                           style={{
-                            background: editingDiag.trackMode === m.id ? 'var(--text-main)' : 'var(--bg-surface)',
-                            color: editingDiag.trackMode === m.id ? '#FFFFFF' : 'var(--text-secondary)',
-                            border: `1px solid ${editingDiag.trackMode === m.id ? 'var(--text-main)' : 'var(--border-light)'}`,
+                            background: editingDiag.trackMode === m.id ? 'var(--cta-bg)' : 'var(--bg-surface)',
+                            color: editingDiag.trackMode === m.id ? 'var(--cta-text)' : 'var(--text-secondary)',
+                            border: `1px solid ${editingDiag.trackMode === m.id ? 'var(--cta-bg)' : 'var(--border-light)'}`,
                             fontWeight: editingDiag.trackMode === m.id ? 700 : 600,
                             padding: '0.25rem 0.65rem',
                             fontSize: '0.73rem'
@@ -1342,8 +1495,8 @@ export const OngoingHealth = () => {
                             width: '34px',
                             height: '34px',
                             borderRadius: '8px',
-                            background: '#1E293B',
-                            color: '#FFFFFF',
+                            background: 'var(--cta-bg)',
+                            color: 'var(--cta-text)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',

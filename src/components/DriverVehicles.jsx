@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { getVehicleImage } from '../data/fleetData';
 import {
@@ -7,7 +7,7 @@ import {
   getVehicleAvailability,
   getUpcomingBookings
 } from '../utils/driverHelpers';
-import { Route, CalendarDays, Gauge } from 'lucide-react';
+import { Route, CalendarDays, Gauge, ChevronDown } from 'lucide-react';
 
 const docPill = (label, dateStr) => {
   const s = expiryState(dateStr);
@@ -30,6 +30,9 @@ export const DriverVehicles = () => {
     setTripDraft
   } = useFleet();
 
+  const [expandedIds, setExpandedIds] = useState({});
+  const toggleCard = (id) => setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+
   const list = useMemo(() => {
     const q = (globalSearch || '').toLowerCase().trim();
     if (!q) return driverVehicles;
@@ -40,15 +43,20 @@ export const DriverVehicles = () => {
 
   return (
     <div className="page" style={{ overflowY: 'auto' }}>
-      <div className="page-toolbar">
-        <span className="stat-chip"><strong>{driverVehicles.length}</strong> authorized {driverVehicles.length === 1 ? 'vehicle' : 'vehicles'}</span>
-        <span className="card-sub">You can only see vehicles the Operations Director cleared you to drive.</span>
+      <div className="page-toolbar drv-veh-toolbar">
+        <span className="stat-chip drv-veh-desktop-chip"><strong>{driverVehicles.length}</strong> authorized {driverVehicles.length === 1 ? 'vehicle' : 'vehicles'}</span>
+        <span className="card-sub drv-veh-desktop-sub">You can only see vehicles the Operations Director cleared you to drive.</span>
+        <span className="drv-veh-mobile-summary">
+          <strong>{driverVehicles.length}</strong> authorized {driverVehicles.length === 1 ? 'vehicle' : 'vehicles'} &middot; Cleared by Operations Director
+        </span>
       </div>
 
       {list.length === 0 ? (
         <div className="card"><div className="empty-state">No vehicles to show.</div></div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '0.9rem', alignItems: 'stretch' }}>
+        <>
+        {/* Desktop (>= 769px) Grid */}
+        <div className="drv-veh-desktop-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '0.9rem', alignItems: 'stretch' }}>
           {list.map(v => {
             const a = getVehicleAvailability(v, bookings);
             const upcoming = getUpcomingBookings(v, bookings, 3);
@@ -172,6 +180,127 @@ export const DriverVehicles = () => {
             );
           })}
         </div>
+
+        {/* Mobile (< 768px) Collapsible Compact Cards */}
+        <div className="drv-veh-mobile-list">
+          {list.map((v) => {
+            const a = getVehicleAvailability(v, bookings);
+            const upcoming = getUpcomingBookings(v, bookings, 2);
+            const branch = branches.find((b) => b.id === v.branchId);
+            const ins = expiryState(v.insuranceExpiryDate);
+            const lto = expiryState(v.registrationExpiryDate);
+            const isExpanded = Boolean(expandedIds[v.id]);
+
+            return (
+              <div
+                key={`m-${v.id}`}
+                className="drv-veh-mobile-card"
+                role="button"
+                tabIndex={0}
+                aria-expanded={isExpanded}
+                onClick={() => toggleCard(v.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleCard(v.id);
+                  }
+                }}
+              >
+                <div className="drv-veh-mobile-head">
+                  <img src={getVehicleImage(v)} alt={v.code} className="drv-veh-mobile-thumb" />
+                  <div className="drv-veh-mobile-main">
+                    <div className="drv-veh-mobile-top">
+                      <span className="drv-veh-mobile-plate">{v.plateNo || v.code}</span>
+                      <span className="mono drv-veh-mobile-code">{v.code}</span>
+                      <span className={`badge badge-${a.tone} dash-mobile-alert-badge`}>{a.label}</span>
+                    </div>
+                    <div className="drv-veh-mobile-model">
+                      {v.makeModel} &middot; {v.year}
+                    </div>
+                  </div>
+                  <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExpanded ? ' rotated' : ''}`} />
+                </div>
+
+                {isExpanded && (
+                  <div className="drv-veh-mobile-body">
+                    {/* 2-col Odometer + Station */}
+                    <div className="drv-veh-mobile-metrics">
+                      <div className="drv-veh-mobile-tile">
+                        <span className="drv-veh-mobile-tile-label">Odometer</span>
+                        <span className="drv-veh-mobile-tile-val mono">
+                          <Gauge size={12} style={{ flexShrink: 0 }} /> {(v.odometerKm || 0).toLocaleString()} km
+                        </span>
+                      </div>
+                      <div className="drv-veh-mobile-tile">
+                        <span className="drv-veh-mobile-tile-label">Station</span>
+                        <span className="drv-veh-mobile-tile-val">{branch?.municipality || '—'}</span>
+                      </div>
+                    </div>
+
+                    {/* Side-by-side Insurance & LTO Reg */}
+                    <div className="drv-veh-mobile-docs">
+                      <div className="drv-veh-mobile-doc-item">
+                        <span className="drv-veh-mobile-tile-label">Insurance</span>
+                        <span className={`badge badge-${ins.tone} dash-mobile-alert-badge`} title={`Until ${formatDate(v.insuranceExpiryDate)}`}>
+                          {ins.label}
+                        </span>
+                      </div>
+                      <div className="drv-veh-mobile-doc-item">
+                        <span className="drv-veh-mobile-tile-label">LTO Reg</span>
+                        <span className={`badge badge-${lto.tone} dash-mobile-alert-badge`} title={`Until ${formatDate(v.registrationExpiryDate)}`}>
+                          {lto.label}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Assignment / Next schedules */}
+                    <div className="drv-veh-mobile-sched">
+                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', lineHeight: 1.35 }}>
+                        {a.detail}
+                      </div>
+                      {upcoming.length > 0 && (
+                        <div style={{ marginTop: '0.25rem', fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                          <span style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '0.64rem', letterSpacing: '0.05em', marginRight: '0.35rem' }}>
+                            Next:
+                          </span>
+                          <strong style={{ color: 'var(--text-main)' }}>{formatDate(upcoming[0].date)}</strong> &middot; {upcoming[0].title}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom 2-col Actions */}
+                    <div className="drv-veh-mobile-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        style={{ opacity: v.status === 'ACTIVE' ? 1 : 0.5 }}
+                        disabled={v.status !== 'ACTIVE'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTripDraft({ vehicleId: v.id });
+                          setModalType('log-trip');
+                        }}
+                      >
+                        <Route size={13} /> Log trip
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveTab('bookings');
+                        }}
+                      >
+                        <CalendarDays size={13} /> Calendar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        </>
       )}
     </div>
   );

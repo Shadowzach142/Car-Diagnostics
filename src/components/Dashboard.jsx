@@ -332,7 +332,7 @@ export const Dashboard = () => {
             <div className="alert-list">
               {myActiveQueue.length === 0 ? (
                 <div className="empty-state">
-                  <CheckCircle2 size={26} color="#16A34A" />
+                  <CheckCircle2 size={26} color="var(--ok-dot)" />
                   <strong>No pending or active maintenance jobs</strong>
                 </div>
               ) : (
@@ -346,64 +346,143 @@ export const Dashboard = () => {
                         ? `${wo.scheduledDate} → ${wo.targetCompletion}`
                         : wo.scheduledDate)
                     : null;
+                  const mKey = `mech-q-${wo.id}`;
+                  const isExp = Boolean(expandedMobileAlerts[mKey]);
 
                   return (
-                    <div key={wo.id} className="alert-row" style={{ gap: '12px' }}>
-                      <div style={{
-                        width: '42px',
-                        height: '30px',
-                        borderRadius: '6px',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        background: '#E5E7EB',
-                        border: '1px solid var(--border-subtle)'
-                      }}>
-                        {v && (
-                          <img
-                            src={getVehicleImage(v)}
-                            alt={wo.vehicleCode}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
+                    <React.Fragment key={wo.id}>
+                      {/* Desktop row (>= 769px) */}
+                      <div className="alert-row dash-list-row" style={{ gap: '12px' }}>
+                        <div style={{
+                          width: '42px',
+                          height: '30px',
+                          borderRadius: '6px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          background: 'var(--bg-hover)',
+                          border: '1px solid var(--border-subtle)'
+                        }}>
+                          {v && (
+                            <img
+                              src={getVehicleImage(v)}
+                              alt={wo.vehicleCode}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          )}
+                        </div>
+
+                        <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                          <div className="alert-top">
+                            <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
+                            <span className="muted">· {wo.vehicleCode}</span>
+                            <span className={`badge ${isForMaint ? 'badge-warning' : 'badge-muted'}`}>
+                              {isForMaint ? 'For Maintenance' : 'Under Maintenance'}
+                            </span>
+                            {!isForMaint && items.length > 0 && (
+                              <span className="badge badge-muted mono">{doneCnt}/{items.length}</span>
+                            )}
+                          </div>
+                          <div className="alert-sub">
+                            {wo.type}{schedLabel ? ` · ${schedLabel}` : ''}
+                          </div>
+                        </div>
+
+                        {isForMaint ? (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => updateWorkOrderStage(wo.id, 'Active Repair / Servicing')}
+                          >
+                            <Play size={12} /> Confirm &amp; Start
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => {
+                              if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                              setActiveTab('maintenance');
+                            }}
+                          >
+                            Checklist
+                          </button>
                         )}
                       </div>
 
-                      <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                        <div className="alert-top">
-                          <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
-                          <span className="muted">· {wo.vehicleCode}</span>
-                          <span className={`badge ${isForMaint ? 'badge-warning' : 'badge-muted'}`}>
-                            {isForMaint ? 'For Maintenance' : 'Under Maintenance'}
-                          </span>
-                          {!isForMaint && items.length > 0 && (
-                            <span className="badge badge-muted mono">{doneCnt}/{items.length}</span>
+                      {/* Mobile collapsible card (< 768px) */}
+                      <div
+                        className="dash-mobile-alert-card"
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExp}
+                        onClick={() => toggleMobileAlert(mKey)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleMobileAlert(mKey);
+                          }
+                        }}
+                      >
+                        <div className="dash-mobile-alert-head">
+                          {v ? (
+                            <img src={getVehicleImage(v)} alt={wo.vehicleCode} className="dash-mobile-alert-thumb" />
+                          ) : (
+                            <div className="dash-mobile-alert-initials"><Wrench size={16} /></div>
                           )}
+                          <div className="dash-mobile-alert-main">
+                            <div className="dash-mobile-alert-plate">
+                              {wo.plateNo || v?.plateNo || wo.vehicleCode} &middot; {wo.vehicleCode}
+                            </div>
+                            <div className="driver-veh-mobile-sub">
+                              <span className={`badge ${isForMaint ? 'badge-warning' : 'badge-muted'} dash-mobile-alert-badge`}>
+                                {isForMaint ? 'Queued' : 'In Progress'}
+                              </span>
+                              <span className="dash-mobile-alert-issue">{wo.type}</span>
+                            </div>
+                          </div>
+                          <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExp ? ' rotated' : ''}`} />
                         </div>
-                        <div className="alert-sub">
-                          {wo.type}{schedLabel ? ` · ${schedLabel}` : ''}
-                        </div>
-                      </div>
 
-                      {isForMaint ? (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => updateWorkOrderStage(wo.id, 'Active Repair / Servicing')}
-                        >
-                          <Play size={12} /> Confirm &amp; Start
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => {
-                            if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
-                            setActiveTab('maintenance');
-                          }}
-                        >
-                          Checklist
-                        </button>
-                      )}
-                    </div>
+                        {isExp && (
+                          <div className="dash-mobile-alert-body">
+                            <div className="dash-mobile-alert-meta">
+                              <strong>{wo.type}</strong>
+                              {wo.category ? <span className="muted"> &middot; {wo.category}</span> : null}
+                            </div>
+                            <div className="dash-mobile-alert-sub">
+                              {schedLabel ? `Schedule: ${schedLabel}` : 'Unscheduled'}
+                              {!isForMaint && items.length > 0 ? ` · Checklist ${doneCnt}/${items.length}` : ''}
+                            </div>
+                            <div className="dash-mobile-alert-actions">
+                              {isForMaint ? (
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateWorkOrderStage(wo.id, 'Active Repair / Servicing');
+                                  }}
+                                >
+                                  <Play size={12} /> Confirm &amp; Start
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                                    setActiveTab('maintenance');
+                                  }}
+                                >
+                                  Checklist
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </React.Fragment>
                   );
                 })
               )}
@@ -440,21 +519,86 @@ export const Dashboard = () => {
                   const v = vehicles.find(veh => veh.code === b.vehicleCode);
                   const mainId = v?.plateNo || b.plateNo || b.vehicleCode;
                   const subId = b.vehicleCode && b.vehicleCode !== mainId ? ` · ${b.vehicleCode}` : '';
+                  const mKey = `mech-s-${b.id}`;
+                  const isExp = Boolean(expandedMobileAlerts[mKey]);
+
                   return (
-                    <div key={b.id} className="alert-row" style={{ gap: '10px' }}>
-                      <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                        <div className="alert-top">
-                          <strong>{mainId}</strong>
-                          {subId && <span className="muted">{subId}</span>}
-                          <span className="badge badge-muted mono">
-                            {endStr ? `${b.date} → ${endStr}` : b.date}
-                          </span>
-                        </div>
-                        <div className="alert-sub">
-                          {b.title} · {b.startTime || '08:00'}–{b.endTime || '11:00'}
+                    <React.Fragment key={b.id}>
+                      {/* Desktop row (>= 769px) */}
+                      <div className="alert-row dash-list-row" style={{ gap: '10px' }}>
+                        <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                          <div className="alert-top">
+                            <strong>{mainId}</strong>
+                            {subId && <span className="muted">{subId}</span>}
+                            <span className="badge badge-muted mono">
+                              {endStr ? `${b.date} → ${endStr}` : b.date}
+                            </span>
+                          </div>
+                          <div className="alert-sub">
+                            {b.title} · {b.startTime || '08:00'}–{b.endTime || '11:00'}
+                          </div>
                         </div>
                       </div>
-                    </div>
+
+                      {/* Mobile collapsible card (< 768px) */}
+                      <div
+                        className="dash-mobile-alert-card"
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExp}
+                        onClick={() => toggleMobileAlert(mKey)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleMobileAlert(mKey);
+                          }
+                        }}
+                      >
+                        <div className="dash-mobile-alert-head">
+                          {v ? (
+                            <img src={getVehicleImage(v)} alt={b.vehicleCode} className="dash-mobile-alert-thumb" />
+                          ) : (
+                            <div className="dash-mobile-alert-initials"><CalendarDays size={16} /></div>
+                          )}
+                          <div className="dash-mobile-alert-main">
+                            <div className="dash-mobile-alert-plate">
+                              {mainId}{subId}
+                            </div>
+                            <div className="driver-veh-mobile-sub">
+                              <span className="badge badge-muted dash-mobile-alert-badge">Scheduled</span>
+                              <span className="dash-mobile-alert-issue">{b.title}</span>
+                            </div>
+                          </div>
+                          <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExp ? ' rotated' : ''}`} />
+                        </div>
+
+                        {isExp && (
+                          <div className="dash-mobile-alert-body">
+                            <div className="dash-mobile-alert-meta">
+                              <strong>{b.title}</strong>
+                            </div>
+                            <div className="dash-mobile-alert-sub mono">
+                              {endStr ? `${b.date} → ${endStr}` : b.date} &middot; {b.startTime || '08:00'}–{b.endTime || '11:00'}
+                            </div>
+                            {b.destination && (
+                              <div className="dash-mobile-alert-detail">{b.destination}</div>
+                            )}
+                            <div className="dash-mobile-alert-actions">
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveTab('bookings');
+                                }}
+                              >
+                                <CalendarDays size={13} /> Open Calendar
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </React.Fragment>
                   );
                 })
               )}
@@ -486,36 +630,100 @@ export const Dashboard = () => {
                     : health.worstStatus === 'DUE_SOON'
                     ? { label: 'Due Soon', cls: 'badge-warning' }
                     : { label: 'Healthy', cls: 'badge-ok' };
+                const mKey = `mech-h-${v.id}`;
+                const isExp = Boolean(expandedMobileAlerts[mKey]);
+
                 return (
-                  <div key={v.id} className="alert-row" style={{ gap: '10px' }}>
-                    <div style={{
-                      width: '40px',
-                      height: '28px',
-                      borderRadius: '6px',
-                      overflow: 'hidden',
-                      flexShrink: 0,
-                      background: '#E5E7EB',
-                      border: '1px solid var(--border-subtle)'
-                    }}>
-                      <img
-                        src={getVehicleImage(v)}
-                        alt={v.code}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-                    <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                      <div className="alert-top">
-                        <strong>{v.plateNo || v.code}</strong>
-                        <span className="muted">· {v.code} · {(v.odometerKm || 0).toLocaleString()} km</span>
+                  <React.Fragment key={v.id}>
+                    {/* Desktop row (>= 769px) */}
+                    <div className="alert-row dash-list-row" style={{ gap: '10px' }}>
+                      <div style={{
+                        width: '40px',
+                        height: '28px',
+                        borderRadius: '6px',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                        background: 'var(--bg-hover)',
+                        border: '1px solid var(--border-subtle)'
+                      }}>
+                        <img
+                          src={getVehicleImage(v)}
+                          alt={v.code}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
                       </div>
-                      <div className="alert-sub">
-                        {diag ? `${diag.type}${diag.targetDate ? ` · Due ${diag.targetDate}` : ''}` : v.makeModel}
+                      <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                        <div className="alert-top">
+                          <strong>{v.plateNo || v.code}</strong>
+                          <span className="muted">· {v.code} · {(v.odometerKm || 0).toLocaleString()} km</span>
+                        </div>
+                        <div className="alert-sub">
+                          {diag ? `${diag.type}${diag.targetDate ? ` · Due ${diag.targetDate}` : ''}` : v.makeModel}
+                        </div>
                       </div>
+                      <span className={`badge ${statusBadge.cls}`} style={{ flexShrink: 0 }}>
+                        {statusBadge.label}
+                      </span>
                     </div>
-                    <span className={`badge ${statusBadge.cls}`} style={{ flexShrink: 0 }}>
-                      {statusBadge.label}
-                    </span>
-                  </div>
+
+                    {/* Mobile collapsible card (< 768px) */}
+                    <div
+                      className="dash-mobile-alert-card"
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExp}
+                      onClick={() => toggleMobileAlert(mKey)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleMobileAlert(mKey);
+                        }
+                      }}
+                    >
+                      <div className="dash-mobile-alert-head">
+                        <img src={getVehicleImage(v)} alt={v.code} className="dash-mobile-alert-thumb" />
+                        <div className="dash-mobile-alert-main">
+                          <div className="dash-mobile-alert-plate">
+                            {v.plateNo || v.code} &middot; {v.code}
+                          </div>
+                          <div className="driver-veh-mobile-sub">
+                            <span className={`badge ${statusBadge.cls} dash-mobile-alert-badge`}>
+                              {statusBadge.label}
+                            </span>
+                            <span className="dash-mobile-alert-issue">
+                              {diag ? diag.type : v.makeModel}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExp ? ' rotated' : ''}`} />
+                      </div>
+
+                      {isExp && (
+                        <div className="dash-mobile-alert-body">
+                          <div className="dash-mobile-alert-meta">
+                            <strong>{v.makeModel}</strong>
+                          </div>
+                          <div className="dash-mobile-alert-sub mono">
+                            {(v.odometerKm || 0).toLocaleString()} km
+                            {diag?.targetDate ? ` · Due ${diag.targetDate}` : ''}
+                          </div>
+                          <div className="dash-mobile-alert-actions">
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
+                                setActiveTab('health');
+                              }}
+                            >
+                              <Activity size={13} /> View Health
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
                 );
               })}
             </div>
@@ -542,53 +750,182 @@ export const Dashboard = () => {
             <div className="alert-list">
               {myDoneOrders.length === 0 && myReportsThisMonth.length === 0 ? (
                 <div className="empty-state">
-                  <CheckCircle2 size={24} color="#16A34A" />
+                  <CheckCircle2 size={24} color="var(--ok-dot)" />
                   <strong>No completed jobs or reports this month</strong>
                 </div>
               ) : (
                 <>
                   {myDoneOrders.map(wo => {
                     const v = vehicles.find(veh => veh.code === wo.vehicleCode);
+                    const mKey = `mech-d-${wo.id}`;
+                    const isExp = Boolean(expandedMobileAlerts[mKey]);
+
                     return (
-                      <div key={wo.id} className="alert-row" style={{ gap: '10px' }}>
-                        <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                          <div className="alert-top">
-                            <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
-                            <span className="muted">· {wo.vehicleCode}</span>
-                            <span className="badge badge-ok">Done</span>
+                      <React.Fragment key={wo.id}>
+                        {/* Desktop row (>= 769px) */}
+                        <div className="alert-row dash-list-row" style={{ gap: '10px' }}>
+                          <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                            <div className="alert-top">
+                              <strong>{wo.plateNo || v?.plateNo || wo.vehicleCode}</strong>
+                              <span className="muted">· {wo.vehicleCode}</span>
+                              <span className="badge badge-ok">Done</span>
+                            </div>
+                            <div className="alert-sub">
+                              {wo.type} · {wo.dateCompleted || wo.dateReported}
+                            </div>
                           </div>
-                          <div className="alert-sub">
-                            {wo.type} · {wo.dateCompleted || wo.dateReported}
-                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => {
+                              if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                              setActiveTab('maintenance');
+                            }}
+                          >
+                            Send Report
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => {
-                            if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
-                            setActiveTab('maintenance');
+
+                        {/* Mobile collapsible card (< 768px) */}
+                        <div
+                          className="dash-mobile-alert-card"
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExp}
+                          onClick={() => toggleMobileAlert(mKey)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleMobileAlert(mKey);
+                            }
                           }}
                         >
-                          Send Report
-                        </button>
-                      </div>
+                          <div className="dash-mobile-alert-head">
+                            {v ? (
+                              <img src={getVehicleImage(v)} alt={wo.vehicleCode} className="dash-mobile-alert-thumb" />
+                            ) : (
+                              <div className="dash-mobile-alert-initials"><CheckCircle2 size={16} /></div>
+                            )}
+                            <div className="dash-mobile-alert-main">
+                              <div className="dash-mobile-alert-plate">
+                                {wo.plateNo || v?.plateNo || wo.vehicleCode} &middot; {wo.vehicleCode}
+                              </div>
+                              <div className="driver-veh-mobile-sub">
+                                <span className="badge badge-ok dash-mobile-alert-badge">Done</span>
+                                <span className="dash-mobile-alert-issue">{wo.type}</span>
+                              </div>
+                            </div>
+                            <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExp ? ' rotated' : ''}`} />
+                          </div>
+
+                          {isExp && (
+                            <div className="dash-mobile-alert-body">
+                              <div className="dash-mobile-alert-meta"><strong>{wo.type}</strong></div>
+                              <div className="dash-mobile-alert-sub mono">
+                                Completed {wo.dateCompleted || wo.dateReported}
+                              </div>
+                              <div className="dash-mobile-alert-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (setFocusedMaintenanceIds) setFocusedMaintenanceIds([wo.id]);
+                                    setActiveTab('maintenance');
+                                  }}
+                                >
+                                  Send Report
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </React.Fragment>
                     );
                   })}
-                  {myReportsThisMonth.slice(0, 3).map((r, idx) => (
-                    <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '10px' }}>
-                      <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
-                        <div className="alert-top">
-                          <strong>{r.plateNo || r.vehicleCode}</strong>
-                          <span className="muted">· {r.vehicleCode}</span>
-                          <span className="badge badge-muted mono">{r.voucherNo}</span>
+                  {myReportsThisMonth.slice(0, 3).map((r, idx) => {
+                    const v = vehicles.find(veh => veh.code === r.vehicleCode);
+                    const mKey = `mech-r-${r.voucherNo || idx}`;
+                    const isExp = Boolean(expandedMobileAlerts[mKey]);
+
+                    return (
+                      <React.Fragment key={r.voucherNo || idx}>
+                        {/* Desktop row (>= 769px) */}
+                        <div className="alert-row dash-list-row" style={{ gap: '10px' }}>
+                          <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
+                            <div className="alert-top">
+                              <strong>{r.plateNo || r.vehicleCode}</strong>
+                              <span className="muted">· {r.vehicleCode}</span>
+                              <span className="badge badge-muted mono">{r.voucherNo}</span>
+                            </div>
+                            <div className="alert-sub">
+                              {r.serviceType} · {r.date}
+                            </div>
+                          </div>
+                          <span className="badge badge-ok" style={{ flexShrink: 0 }}>Filed</span>
                         </div>
-                        <div className="alert-sub">
-                          {r.serviceType} · {r.date}
+
+                        {/* Mobile collapsible card (< 768px) */}
+                        <div
+                          className="dash-mobile-alert-card"
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={isExp}
+                          onClick={() => toggleMobileAlert(mKey)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              toggleMobileAlert(mKey);
+                            }
+                          }}
+                        >
+                          <div className="dash-mobile-alert-head">
+                            {v ? (
+                              <img src={getVehicleImage(v)} alt={r.vehicleCode} className="dash-mobile-alert-thumb" />
+                            ) : (
+                              <div className="dash-mobile-alert-initials"><FileText size={16} /></div>
+                            )}
+                            <div className="dash-mobile-alert-main">
+                              <div className="dash-mobile-alert-plate">
+                                {r.plateNo || r.vehicleCode} &middot; {r.vehicleCode}
+                              </div>
+                              <div className="driver-veh-mobile-sub">
+                                <span className="badge badge-ok dash-mobile-alert-badge">Filed</span>
+                                <span className="dash-mobile-alert-issue">{r.serviceType}</span>
+                              </div>
+                            </div>
+                            <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExp ? ' rotated' : ''}`} />
+                          </div>
+
+                          {isExp && (
+                            <div className="dash-mobile-alert-body">
+                              <div className="dash-mobile-alert-meta">
+                                <strong>{r.serviceType}</strong>
+                              </div>
+                              <div className="dash-mobile-alert-sub mono">
+                                {r.voucherNo} &middot; {r.date}
+                              </div>
+                              {r.serviceSummary && (
+                                <div className="dash-mobile-alert-detail">{r.serviceSummary}</div>
+                              )}
+                              <div className="dash-mobile-alert-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveTab('auditing');
+                                  }}
+                                >
+                                  <FileText size={13} /> Open Reports
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                      <span className="badge badge-ok" style={{ flexShrink: 0 }}>Filed</span>
-                    </div>
-                  ))}
+                      </React.Fragment>
+                    );
+                  })}
                 </>
               )}
             </div>

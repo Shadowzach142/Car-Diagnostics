@@ -87,6 +87,16 @@ export const BookingsCalendar = () => {
     () => new Set((driverVehicles || []).map(v => v.code)),
     [driverVehicles]
   );
+  const activeDriverNameNorm = (activeDriver?.name || '').trim().toLowerCase();
+  const activeDriverId = activeDriver?.id || null;
+  const driverAssignedVehicleCodes = useMemo(() => {
+    if (!isDriver) return new Set();
+    const primary = (driverVehicles || []).filter(
+      v => (v.assignedDriver || '').trim().toLowerCase() === activeDriverNameNorm
+    );
+    const scoped = primary.length > 0 ? primary : (driverVehicles || []);
+    return new Set(scoped.map(v => v.code));
+  }, [isDriver, driverVehicles, activeDriverNameNorm]);
 
   const [currentDate, setCurrentDate] = useState(INITIAL_DATE);
   const [selectedDateStr, setSelectedDateStr] = useState(getTodayStr);
@@ -193,8 +203,83 @@ export const BookingsCalendar = () => {
 
   const showTicketsPanel = !isDriver;
 
+  const mechAssignedVehicles = useMemo(() => {
+    if (!isMechanic) return { ids: new Set(), codes: new Set(), plates: new Set() };
+    const ids = new Set();
+    const codes = new Set();
+    const plates = new Set();
+    const mechDriver = (drivers || []).find(
+      d => (d.name || '').trim().toLowerCase() === mechShort
+    );
+    const addVeh = (v) => {
+      if (!v) return;
+      if (v.id) ids.add(v.id);
+      if (v.code) codes.add(v.code);
+      if (v.plateNo) plates.add(v.plateNo);
+    };
+    const addByRef = (vId, vCode, vPlate) => {
+      const matched = (vehicles || []).find(
+        v => (vId && v.id === vId) || (vCode && v.code === vCode) || (vPlate && v.plateNo === vPlate)
+      );
+      if (matched) {
+        addVeh(matched);
+      } else {
+        if (vId) ids.add(vId);
+        if (vCode) codes.add(vCode);
+        if (vPlate) plates.add(vPlate);
+      }
+    };
+
+    // 1. Vehicles explicitly assigned/authorized to this mechanic
+    (vehicles || []).forEach(v => {
+      const vm = (v.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+      const hasAuth = mechDriver && Array.isArray(v.authorizedDriverIds) && v.authorizedDriverIds.includes(mechDriver.id);
+      if (vm === mechShort || hasAuth) addVeh(v);
+    });
+
+    // 2. Work orders assigned to this mechanic
+    (workOrders || []).forEach(wo => {
+      if ((wo.assignedMechanic || '').split(' (')[0].trim().toLowerCase() === mechShort) {
+        addByRef(wo.vehicleId, wo.vehicleCode, wo.plateNo);
+      }
+    });
+
+    // 3. Bookings / schedules assigned to or created by this mechanic
+    (bookings || []).forEach(b => {
+      const bDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+      const bCreator = (b.createdBy || '').split(' (')[0].trim().toLowerCase();
+      if (bDriver === mechShort || (b.createdByRole === 'MECHANIC' && bCreator === mechShort)) {
+        if (b.vehicleId || b.vehicleCode || b.plateNo) {
+          addByRef(b.vehicleId, b.vehicleCode, b.plateNo);
+        }
+      }
+    });
+
+    // 4. Mechanic tickets raised by or assigned to this mechanic
+    (mechanicTickets || []).forEach(t => {
+      const tMech = (t.mechanic || '').split(' (')[0].trim().toLowerCase();
+      const tAssigned = (t.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+      if (tMech === mechShort || tAssigned === mechShort) {
+        addByRef(t.vehicleId, t.vehicleCode, t.plateNo);
+      }
+    });
+
+    return { ids, codes, plates };
+  }, [isMechanic, vehicles, drivers, workOrders, bookings, mechanicTickets, mechShort]);
+
   const { pendingTickets, scheduledTickets } = useMemo(() => {
-    const list = Array.isArray(mechanicTickets) ? mechanicTickets : [];
+    let list = Array.isArray(mechanicTickets) ? mechanicTickets : [];
+    if (isMechanic) {
+      list = list.filter(t => {
+        const raisedBy = (t.mechanic || '').split(' (')[0].trim().toLowerCase();
+        const assignedTo = (t.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+        const inAssignedVeh =
+          (t.vehicleId && mechAssignedVehicles.ids.has(t.vehicleId)) ||
+          (t.vehicleCode && mechAssignedVehicles.codes.has(t.vehicleCode)) ||
+          (t.plateNo && mechAssignedVehicles.plates.has(t.plateNo));
+        return inAssignedVeh || raisedBy === mechShort || assignedTo === mechShort;
+      });
+    }
     const pending = list
       .filter(t => t.status !== 'SCHEDULED')
       .sort((a, b) => String(b.dateRaised || '').localeCompare(String(a.dateRaised || '')));
@@ -202,7 +287,7 @@ export const BookingsCalendar = () => {
       .filter(t => t.status === 'SCHEDULED')
       .sort((a, b) => String(a.scheduledDate || '').localeCompare(String(b.scheduledDate || '')));
     return { pendingTickets: pending, scheduledTickets: scheduled };
-  }, [mechanicTickets]);
+  }, [mechanicTickets, isMechanic, mechShort, mechAssignedVehicles]);
 
   const formatShortMonthDay = (dateStr) => {
     if (!dateStr) return '—';
@@ -566,14 +651,6 @@ export const BookingsCalendar = () => {
 
   // Filtered Bookings & Compliance Events
   const filteredBookings = useMemo(() => {
-    const myAssignedVehicleCodes = isMechanic
-      ? new Set(
-          workOrders
-            .filter(w => (w.assignedMechanic || '').split(' (')[0].trim().toLowerCase() === mechShort)
-            .map(w => w.vehicleCode)
-        )
-      : null;
-
     return allCalendarEvents.filter(b => {
       if (b.id && b.id.endsWith('-DUE')) {
         const parentId = b.id.replace(/-DUE$/, '');
@@ -583,21 +660,66 @@ export const BookingsCalendar = () => {
         return false;
       }
       if (isDriver) {
-        // Availability of MY authorized vehicles + MY license only (no notes, no other drivers' licenses)
+        const normEventDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+        const matchesMeByDriver =
+          (activeDriverId && b.driverId === activeDriverId) ||
+          (Boolean(activeDriverNameNorm) && normEventDriver === activeDriverNameNorm);
+
+        // 1. Driver's License Expiry — ONLY the logged-in driver's own license
         if (b.complianceSubType === 'LICENSE_EXPIRY') {
-          if (b.driverId !== activeDriver?.id) return false;
-        } else if (!driverVehicleCodes.has(b.vehicleCode)) {
+          if (!matchesMeByDriver) return false;
+        }
+        // 2. Internal calendar notes — hide for drivers
+        else if (b.type === 'NOTE' || !b.vehicleCode) {
           return false;
+        }
+        // 3. Vehicle compliance / expiry (Insurance & LTO) — ONLY vehicles assigned to this driver
+        else if (b.isComplianceRecord) {
+          if (!driverAssignedVehicleCodes.has(b.vehicleCode)) return false;
+        }
+        // 4. Maintenance — ONLY on this driver's assigned vehicle (or explicitly assigned to this driver)
+        else if (b.type === 'MAINTENANCE') {
+          const isMyAssignedVehicle = driverAssignedVehicleCodes.has(b.vehicleCode);
+          if (!matchesMeByDriver && !isMyAssignedVehicle) return false;
+          const assignedToOtherDriver = (drivers || []).some(
+            d => d.id !== activeDriverId && (d.name || '').trim().toLowerCase() === normEventDriver
+          );
+          if (assignedToOtherDriver) return false;
+        }
+        // 5. Dispatches / patrols / other schedules — ONLY events assigned to the logged-in driver
+        else {
+          if (!matchesMeByDriver) return false;
         }
       }
       if (isMechanic) {
-        const createdByMech = b.createdByRole === 'MECHANIC' || (b.createdBy || '').split(' (')[0].trim().toLowerCase() === mechShort;
-        if (!createdByMech) {
-          if (b.type !== 'MAINTENANCE') return false;
-          const driverShort = (b.driver || '').split(' (')[0].trim().toLowerCase();
-          if (driverShort !== mechShort && !myAssignedVehicleCodes.has(b.vehicleCode)) {
-            return false;
-          }
+        const normEventDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+        const createdByMech =
+          b.createdByRole === 'MECHANIC' &&
+          (b.createdBy || '').split(' (')[0].trim().toLowerCase() === mechShort;
+        const inAssignedVeh =
+          (b.vehicleId && mechAssignedVehicles.ids.has(b.vehicleId)) ||
+          (b.vehicleCode && mechAssignedVehicles.codes.has(b.vehicleCode)) ||
+          (b.plateNo && mechAssignedVehicles.plates.has(b.plateNo));
+
+        // 1. Personal Driver's License Expiry — ONLY the logged-in mechanic's own license
+        if (b.complianceSubType === 'LICENSE_EXPIRY') {
+          if (normEventDriver !== mechShort) return false;
+        }
+        // 2. Vehicle Compliance / Expiry (Insurance & LTO) — ONLY vehicles in assignedVehicleSet
+        else if (b.isComplianceRecord) {
+          if (!inAssignedVeh) return false;
+        }
+        // 3. Calendar notes without a vehicle — ONLY notes created by this mechanic
+        else if (b.type === 'NOTE' || !b.vehicleCode) {
+          if (!createdByMech) return false;
+        }
+        // 4. Maintenance schedules — ONLY vehicles in assignedVehicleSet (or created by / assigned to this mechanic)
+        else if (b.type === 'MAINTENANCE') {
+          if (!inAssignedVeh && !createdByMech && normEventDriver !== mechShort) return false;
+        }
+        // 5. Dispatches / patrols — hide unrelated vehicles; on assigned vehicles keep only mechanic-created/assigned items
+        else {
+          if (!inAssignedVeh || (!createdByMech && normEventDriver !== mechShort)) return false;
         }
       }
       if (vehicleFilter !== 'ALL' && b.vehicleCode !== vehicleFilter && b.vehicleId !== vehicleFilter) {
@@ -611,7 +733,7 @@ export const BookingsCalendar = () => {
       }
       return true;
     });
-  }, [allCalendarEvents, expiryOnly, vehicleFilter, typeFilter, branchFilter, isMechanic, mechShort, workOrders, isDriver, driverVehicleCodes, activeDriver]);
+  }, [allCalendarEvents, expiryOnly, vehicleFilter, typeFilter, branchFilter, isMechanic, mechShort, mechAssignedVehicles, isDriver, driverAssignedVehicleCodes, activeDriverId, activeDriverNameNorm, drivers]);
 
   // Click on a booking or compliance record
   const handleBookingClick = (booking) => {
@@ -632,6 +754,10 @@ export const BookingsCalendar = () => {
       }
       setSelectedBooking(booking);
       setModalType('booking-detail');
+      return;
+    }
+    if (isMechanic && booking.isComplianceRecord && booking.complianceSubType === 'LICENSE_EXPIRY') {
+      setActiveTab('profile');
       return;
     }
     if (booking.isComplianceRecord) {

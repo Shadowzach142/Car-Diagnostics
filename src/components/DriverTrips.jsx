@@ -34,6 +34,12 @@ export const DriverTrips = () => {
 
   const totalKm = sumKm(rows);
 
+  const shortMonthLabel = useMemo(() => {
+    if (!currentMonth || !/^\d{4}-\d{2}$/.test(currentMonth)) return formatMonthLabel(currentMonth);
+    const [y, m] = currentMonth.split('-').map(Number);
+    return new Date(y, (m || 1) - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  }, [currentMonth]);
+
   const exportCsv = () => {
     const esc = (v) => {
       const raw = String(v ?? '');
@@ -53,27 +59,46 @@ export const DriverTrips = () => {
 
   return (
     <div className="page">
-      <div className="page-toolbar">
-        <select className="form-select toolbar-select" value={vehicleFilter} onChange={(e) => setVehicleFilter(e.target.value)} aria-label="Filter by vehicle">
-          <option value="ALL">All my vehicles</option>
-          {driverVehicles.map(v => <option key={v.id} value={v.code}>{v.plateNo || v.code} · {v.code}</option>)}
-        </select>
+      <div className="page-toolbar drv-trips-toolbar">
+        <div className="drv-trips-row-1">
+          <select className="form-select toolbar-select" value={vehicleFilter} onChange={(e) => setVehicleFilter(e.target.value)} aria-label="Filter by vehicle">
+            <option value="ALL">All my vehicles</option>
+            {driverVehicles.map(v => <option key={v.id} value={v.code}>{v.plateNo || v.code} · {v.code}</option>)}
+          </select>
 
-        <div className="segmented" role="group" aria-label="Report range">
-          <button type="button" className={range === 'MONTH' ? 'active' : ''} onClick={() => setRange('MONTH')}>{formatMonthLabel(currentMonth)}</button>
-          <button type="button" className={range === 'ALL' ? 'active' : ''} onClick={() => setRange('ALL')}>All history</button>
+          <div className="segmented drv-trips-range" role="group" aria-label="Report range">
+            <button type="button" className={range === 'MONTH' ? 'active' : ''} onClick={() => setRange('MONTH')}>
+              <span className="drv-trips-desktop-only">{formatMonthLabel(currentMonth)}</span>
+              <span className="drv-trips-mobile-only">{shortMonthLabel}</span>
+            </button>
+            <button type="button" className={range === 'ALL' ? 'active' : ''} onClick={() => setRange('ALL')}>
+              <span className="drv-trips-desktop-only">All history</span>
+              <span className="drv-trips-mobile-only">All</span>
+            </button>
+          </div>
         </div>
 
-        <span className="stat-chip"><strong>{rows.length}</strong> trips</span>
-        <span className="stat-chip"><strong>{totalKm.toLocaleString()}</strong> km</span>
+        <span className="stat-chip drv-trips-desktop-only"><strong>{rows.length}</strong> trips</span>
+        <span className="stat-chip drv-trips-desktop-only"><strong>{totalKm.toLocaleString()}</strong> km</span>
 
         <span className="spacer" />
-        <button type="button" className="btn btn-outline btn-sm" onClick={exportCsv} disabled={rows.length === 0}>
-          <Download size={14} /> Export CSV
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => { setTripDraft(null); setModalType('log-trip'); }}>
-          <Route size={14} /> Log a Trip
-        </button>
+
+        <div className="drv-trips-row-2">
+          <span className="drv-trips-mobile-stat">
+            <strong>{rows.length}</strong> {rows.length === 1 ? 'trip' : 'trips'} &middot; <strong>{totalKm.toLocaleString()}</strong> km
+          </span>
+
+          <div className="drv-trips-actions">
+            <button type="button" className="btn btn-outline btn-sm drv-trips-csv-btn" onClick={exportCsv} disabled={rows.length === 0}>
+              <Download size={14} />
+              <span className="drv-trips-desktop-only">Export CSV</span>
+              <span className="drv-trips-mobile-only">CSV</span>
+            </button>
+            <button type="button" className="btn btn-primary btn-sm drv-trips-log-btn" onClick={() => { setTripDraft(null); setModalType('log-trip'); }}>
+              <Route size={14} /> Log a Trip
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="card page-body" style={{ padding: 0, overflow: 'hidden' }}>
@@ -123,20 +148,29 @@ export const DriverTrips = () => {
           ) : (
             rows.map(t => (
               <div key={`m-${t.id}`} className="mobile-list-row" style={{ cursor: 'default' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                  <strong style={{ fontSize: '0.84rem', color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {tripRouteLabel(t)}{t.roundTrip ? ' ⇄' : ''}
-                  </strong>
-                  <span className="badge badge-ok mono" style={{ flexShrink: 0, fontSize: '0.72rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', flex: '1 1 0', minWidth: 0 }}>
+                    <strong style={{ fontSize: '0.84rem', color: 'var(--text-main)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {tripRouteLabel(t)}
+                    </strong>
+                    {t.roundTrip && (
+                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0 }} title="Round trip" aria-label="Round trip">
+                        ⇄
+                      </span>
+                    )}
+                  </div>
+                  <span className="badge badge-ok mono" style={{ flexShrink: 0, fontSize: '0.72rem', fontVariantNumeric: 'tabular-nums' }}>
                     {Number(t.distanceKm).toLocaleString()} km
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '3px', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                  <span>{t.plateNo || t.vehicleCode} <span className="mono" style={{ color: 'var(--text-muted)' }}>&middot; {t.vehicleCode}</span></span>
-                  <span className="mono" style={{ color: 'var(--text-muted)', flexShrink: 0 }}>{formatDate(t.date)}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '4px', fontSize: '0.74rem', color: 'var(--text-secondary)', minWidth: 0 }}>
+                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {t.plateNo || t.vehicleCode} <span className="mono" style={{ color: 'var(--text-muted)' }}>&middot; {t.vehicleCode}</span>
+                  </span>
+                  <span className="mono" style={{ color: 'var(--text-muted)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{formatDate(t.date)}</span>
                 </div>
                 {t.notes && (
-                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '3px' }}>{t.notes}</div>
+                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', marginTop: '3px', overflowWrap: 'break-word' }}>{t.notes}</div>
                 )}
               </div>
             ))
