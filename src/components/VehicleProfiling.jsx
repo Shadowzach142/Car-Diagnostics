@@ -38,29 +38,27 @@ const getInitials = (name) =>
 const ValidityPill = ({ state }) => {
   const styles =
     state.tone === 'expired'
-      ? { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626', Icon: AlertTriangle }
+      ? { bg: 'var(--bad-bg)', dot: 'var(--bad-dot)', color: 'var(--bad-text)' }
       : state.tone === 'expiring'
-      ? { bg: '#FFFBEB', border: '#FDE68A', color: '#B45309', Icon: AlertTriangle }
-      : { bg: '#ECFDF5', border: '#A7F3D0', color: '#059669', Icon: ShieldCheck };
+      ? { bg: 'var(--warn-bg)', dot: 'var(--warn-dot)', color: 'var(--warn-text)' }
+      : { bg: 'var(--ok-bg)', dot: 'var(--ok-dot)', color: 'var(--ok-text)' };
 
-  const Icon = styles.Icon;
   return (
     <span
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '0.3rem',
-        padding: '0.22rem 0.55rem',
-        borderRadius: '6px',
-        fontSize: '0.68rem',
-        fontWeight: 700,
-        letterSpacing: '0.03em',
+        gap: '0.35rem',
+        padding: '3px 9px',
+        borderRadius: '999px',
+        fontSize: '0.74rem',
+        fontWeight: 500,
         background: styles.bg,
-        border: `1px solid ${styles.border}`,
-        color: styles.color
+        color: styles.color,
+        fontVariantNumeric: 'tabular-nums'
       }}
     >
-      <Icon size={12} />
+      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: styles.dot, flexShrink: 0 }} aria-hidden="true" />
       {state.label}
     </span>
   );
@@ -175,77 +173,83 @@ export const VehicleProfiling = () => {
     <div className="page">
       {/* Page Toolbar */}
       <div className="page-toolbar">
-        <select
-          className="form-select toolbar-select"
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          aria-label="Filter branch station"
-        >
-          <option value="ALL">All branches</option>
-          {branches.map(b => (
-            <option key={b.id} value={b.id}>{b.municipality}</option>
-          ))}
-        </select>
+        <div className="toolbar-filters-strip no-scrollbar">
+          <select
+            className="form-select toolbar-select"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label="Filter branch station"
+          >
+            <option value="ALL">All branches</option>
+            {branches.map(b => (
+              <option key={b.id} value={b.id}>{b.municipality}</option>
+            ))}
+          </select>
 
-        <select
-          className="form-select toolbar-select"
-          value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          aria-label="Filter vehicle classification"
-        >
-          <option value="ALL">All classifications</option>
-          {vehicleClassifications.map(cls => (
-            <option key={cls} value={cls}>{cls}</option>
-          ))}
-        </select>
+          <select
+            className="form-select toolbar-select"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter vehicle classification"
+          >
+            <option value="ALL">All classifications</option>
+            {vehicleClassifications.map(cls => (
+              <option key={cls} value={cls}>{cls}</option>
+            ))}
+          </select>
 
-        {hasActiveFilters && (
-          <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
-            <RotateCcw size={14} /> Reset
-          </button>
-        )}
+          {hasActiveFilters && (
+            <button type="button" className="btn btn-sm btn-outline" onClick={resetFilters}>
+              <RotateCcw size={14} /> Reset
+            </button>
+          )}
 
-        {globalSearch && (
-          <span className="stat-chip" style={{ color: 'var(--text-secondary)' }}>
-            Search: &ldquo;{globalSearch}&rdquo;
-          </span>
-        )}
+          {globalSearch && (
+            <span className="stat-chip" style={{ color: 'var(--text-secondary)' }}>
+              Search: &ldquo;{globalSearch}&rdquo;
+            </span>
+          )}
+        </div>
 
         <span className="spacer" />
 
-        <span className="stat-chip">ASSETS <strong>{filteredVehicles.length}</strong></span>
+        <div className="toolbar-primary-row">
+          <div className="toolbar-meta-group">
+            <span className="stat-chip">ASSETS <strong>{filteredVehicles.length}</strong></span>
 
-        <div className="segmented no-print" role="group" aria-label="View toggle">
-          <button
-            type="button"
-            className={viewMode === 'cards' ? 'active' : ''}
-            onClick={() => setViewMode('cards')}
-            title="Card grid view"
-            aria-label="Card grid view"
-          >
-            <LayoutGrid size={15} />
-          </button>
-          <button
-            type="button"
-            className={viewMode === 'table' ? 'active' : ''}
-            onClick={() => setViewMode('table')}
-            title="Table list view"
-            aria-label="Table list view"
-          >
-            <List size={15} />
-          </button>
+            <div className="segmented toolbar-view-toggle no-print" role="group" aria-label="View toggle">
+              <button
+                type="button"
+                className={viewMode === 'cards' ? 'active' : ''}
+                onClick={() => setViewMode('cards')}
+                title="Card grid view"
+                aria-label="Card grid view"
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'table' ? 'active' : ''}
+                onClick={() => setViewMode('table')}
+                title="Table list view"
+                aria-label="Table list view"
+              >
+                <List size={15} />
+              </button>
+            </div>
+          </div>
+
+          {isDirector && (
+            <button
+              type="button"
+              className="btn btn-primary no-print"
+              onClick={() => setModalType('add-vehicle')}
+              title="Register new utility vehicle asset"
+            >
+              <Plus size={16} /> Add Vehicle
+            </button>
+          )}
         </div>
-
-        {isDirector && (
-          <button
-            type="button"
-            className="btn btn-primary no-print"
-            onClick={() => setModalType('add-vehicle')}
-            title="Register new utility vehicle asset"
-          >
-            <Plus size={16} /> Add Vehicle
-          </button>
-        )}
       </div>
 
       {/* Page Body */}
@@ -284,45 +288,44 @@ export const VehicleProfiling = () => {
                   className={`data-card ${focusedProfileIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
                   style={{
                     background: 'var(--bg-surface)',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: '14px',
-                    padding: '1.2rem',
+                    border: '1px solid var(--border-hairline)',
+                    borderRadius: '20px',
+                    padding: '1rem',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    boxShadow: 'var(--shadow-sm)'
+                    boxShadow: 'var(--shadow-card)'
                   }}
                 >
                   <div>
                     {/* Top Row: Thumbnail + Plate/Year + Model + Code Pill */}
-                    <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', marginBottom: '0.95rem' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '0.6rem' }}>
                       <img
                         src={img}
                         alt={v.plateNo || v.code}
                         style={{
-                          width: '58px',
-                          height: '58px',
+                          width: '50px',
+                          height: '50px',
                           borderRadius: '12px',
                           objectFit: 'cover',
-                          border: '1px solid var(--border-light)',
                           background: 'var(--bg-surface-subtle)',
                           flexShrink: 0
                         }}
                       />
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          <strong style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: '0.96rem', fontWeight: 600, color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
                             {v.plateNo || v.code}
                           </strong>
                           <span
                             style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
+                              fontSize: '0.72rem',
+                              fontWeight: 500,
                               color: 'var(--text-secondary)',
-                              background: 'var(--bg-surface-subtle)',
-                              border: '1px solid var(--border-light)',
-                              borderRadius: '5px',
-                              padding: '1px 6px'
+                              background: 'var(--bg-hover)',
+                              borderRadius: '999px',
+                              padding: '1px 7px',
+                              fontVariantNumeric: 'tabular-nums'
                             }}
                           >
                             {v.year}
@@ -332,7 +335,7 @@ export const VehicleProfiling = () => {
                           style={{
                             fontSize: '0.82rem',
                             color: 'var(--text-secondary)',
-                            marginTop: '3px',
+                            marginTop: '2px',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis'
@@ -345,14 +348,13 @@ export const VehicleProfiling = () => {
                           className="mono"
                           style={{
                             display: 'inline-block',
-                            marginTop: '5px',
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            color: 'var(--text-main)',
-                            background: 'var(--bg-surface-subtle)',
-                            border: '1px solid var(--border-light)',
-                            borderRadius: '5px',
-                            padding: '1px 7px'
+                            marginTop: '4px',
+                            fontSize: '0.72rem',
+                            fontWeight: 500,
+                            color: 'var(--text-muted)',
+                            background: 'var(--bg-hover)',
+                            borderRadius: '6px',
+                            padding: '1px 6px'
                           }}
                         >
                           {v.code}
@@ -371,11 +373,11 @@ export const VehicleProfiling = () => {
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: '0.55rem',
+                        gap: '0.5rem',
                         background: 'transparent',
                         border: 'none',
-                        padding: '0.15rem 0',
-                        marginBottom: '0.9rem',
+                        padding: '0.1rem 0',
+                        marginBottom: '0.65rem',
                         cursor: 'pointer'
                       }}
                     >
@@ -459,51 +461,52 @@ export const VehicleProfiling = () => {
                     </button>
 
                     {/* Station & Spec Rows */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '0.95rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
-                        <MapPin size={14} color="var(--text-tertiary)" style={{ marginTop: '2px', flexShrink: 0 }} />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.7rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                        <MapPin size={14} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          <div style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             STATION
                           </div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)' }}>
                             {branch?.municipality ? `${branch.municipality} District` : 'Central HQ'}
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.55rem' }}>
-                        <Settings size={14} color="var(--text-tertiary)" style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem' }}>
+                        <Settings size={14} color="var(--text-muted)" style={{ marginTop: '2px', flexShrink: 0 }} />
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                          <div style={{ fontSize: '0.68rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             SPEC / TYPE
                           </div>
-                          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <div style={{ fontSize: '0.84rem', fontWeight: 500, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {specText}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Validity Badges Row */}
+                    {/* Validity Badges Tonal Sub-Card — Side-by-Side 2-Column Grid */}
                     <div
                       style={{
-                        borderTop: '1px solid var(--border-light)',
-                        paddingTop: '0.8rem',
-                        marginBottom: '0.95rem',
+                        background: 'var(--bg-surface-subtle)',
+                        borderRadius: '14px',
+                        padding: '0.6rem 0.75rem',
+                        marginBottom: '0.75rem',
                         display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
-                        gap: '0.5rem'
+                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                        gap: '0.75rem'
                       }}
                     >
-                      <div>
-                        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.3rem' }}>
+                      <div style={{ borderRight: '1px solid var(--divider-inner)', paddingRight: '0.65rem', minWidth: 0 }}>
+                        <div style={{ fontSize: '0.66rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
                           INSURANCE
                         </div>
                         <ValidityPill state={insState} />
                       </div>
-                      <div>
-                        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.3rem' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '0.66rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>
                           LTO REG
                         </div>
                         <ValidityPill state={regState} />
@@ -511,33 +514,23 @@ export const VehicleProfiling = () => {
                     </div>
                   </div>
 
-                  {/* Card Footer: View Profile & Car Health */}
+                  {/* Card Footer: Pill Actions */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 120px), 1fr))', gap: '0.5rem' }}>
                     <button
                       type="button"
+                      className="btn btn-sm btn-outline"
                       onClick={() => {
                         setSelectedVehicle(v);
                         setModalType('vehicle-detail');
                       }}
-                      style={{
-                        width: '100%',
-                        padding: '0.55rem 0.65rem',
-                        borderRadius: '8px',
-                        background: 'var(--bg-surface-subtle)',
-                        border: '1px solid var(--border-light)',
-                        color: 'var(--text-main)',
-                        fontSize: '0.8rem',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        transition: 'background 0.15s ease'
-                      }}
+                      style={{ width: '100%', justifyContent: 'center' }}
                     >
                       View Profile
                     </button>
                     {isDriver ? (
                       <button
                         type="button"
+                        className="btn btn-sm btn-primary"
                         disabled={v.status !== 'ACTIVE'}
                         onClick={() => {
                           if (setTripDraft) setTripDraft({ vehicleId: v.id });
@@ -545,20 +538,9 @@ export const VehicleProfiling = () => {
                         }}
                         style={{
                           width: '100%',
-                          padding: '0.55rem 0.65rem',
-                          borderRadius: '8px',
-                          background: 'var(--primary)',
-                          border: '1px solid var(--primary)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                          cursor: v.status === 'ACTIVE' ? 'pointer' : 'not-allowed',
-                          opacity: v.status === 'ACTIVE' ? 1 : 0.5,
-                          display: 'inline-flex',
-                          alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '0.35rem',
-                          transition: 'background 0.15s ease'
+                          cursor: v.status === 'ACTIVE' ? 'pointer' : 'not-allowed',
+                          opacity: v.status === 'ACTIVE' ? 1 : 0.45
                         }}
                         title={`Log a trip for ${v.code}`}
                       >
@@ -567,26 +549,12 @@ export const VehicleProfiling = () => {
                     ) : (
                       <button
                         type="button"
+                        className="btn btn-sm btn-outline"
                         onClick={() => {
                           setFocusedHealthVehicleId(v.id);
                           setActiveTab('health');
                         }}
-                        style={{
-                          width: '100%',
-                          padding: '0.55rem 0.65rem',
-                          borderRadius: '8px',
-                          background: 'var(--bg-surface-subtle)',
-                          border: '1px solid var(--border-light)',
-                          color: 'var(--text-main)',
-                          fontSize: '0.8rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.35rem',
-                          transition: 'background 0.15s ease'
-                        }}
+                        style={{ width: '100%', justifyContent: 'center' }}
                         title={`View ${v.code} in Vehicle Health`}
                       >
                         <Activity size={13} /> Car Health
@@ -598,10 +566,121 @@ export const VehicleProfiling = () => {
             })}
           </div>
         ) : (
-          /* Table View */
-          <div className="card">
-            <div className="table-scroll">
-              <table className="data-table" aria-label="Car profiling table">
+          /* Table View (Desktop Table + Mobile Stacked List Cards) */
+          <>
+            <div className="mobile-list-stack">
+              {filteredVehicles.map(v => {
+                const branch = branches.find(b => b.id === v.branchId);
+                const img = getVehicleImage(v);
+                const insState = getValidityState(v.insuranceExpiryDate);
+                const regState = getValidityState(v.registrationExpiryDate);
+
+                return (
+                  <div
+                    key={v.id}
+                    className="mobile-list-row"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setSelectedVehicle(v);
+                      setModalType('vehicle-detail');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedVehicle(v);
+                        setModalType('vehicle-detail');
+                      }
+                    }}
+                    style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}
+                  >
+                    {/* Left: Compact Vehicle Thumbnail */}
+                    <img
+                      src={img}
+                      alt={v.code}
+                      style={{
+                        width: '56px',
+                        height: '44px',
+                        borderRadius: '10px',
+                        objectFit: 'cover',
+                        background: 'var(--bg-surface-subtle)',
+                        flexShrink: 0,
+                        marginTop: '2px'
+                      }}
+                    />
+
+                    {/* Right: Plate + Fleet Code + Model + Classification/Station & Compliance */}
+                    <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem' }}>
+                        <div style={{ minWidth: 0, flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <strong style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
+                            {v.plateNo || v.code}
+                          </strong>
+                          <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginLeft: '0.35rem' }}>
+                            &bull; {v.code}
+                          </span>
+                        </div>
+
+                        {isDriver ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary no-print"
+                            disabled={v.status !== 'ACTIVE'}
+                            style={{ minHeight: '26px', padding: '0 0.65rem', fontSize: '0.72rem', opacity: v.status === 'ACTIVE' ? 1 : 0.45 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (setTripDraft) setTripDraft({ vehicleId: v.id });
+                              setModalType('log-trip');
+                            }}
+                          >
+                            Log trip
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline no-print"
+                            style={{ minHeight: '26px', padding: '0 0.6rem', fontSize: '0.72rem', flexShrink: 0 }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setGlobalSearch(v.code);
+                              setActiveTab('health');
+                            }}
+                          >
+                            <Activity size={12} /> Health
+                          </button>
+                        )}
+                      </div>
+
+                      <div style={{
+                        fontSize: '0.8rem',
+                        color: 'var(--text-secondary)',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      }}>
+                        {v.makeModel} ({v.year})
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap', marginTop: '2px' }}>
+                        <span className="badge badge-muted" style={{ fontSize: '0.7rem', padding: '2px 7px' }}>
+                          {v.classification}
+                        </span>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                          {branch?.municipality || 'Central HQ'}
+                        </span>
+                        {(insState.tone !== 'valid' || regState.tone !== 'valid') && (
+                          <ValidityPill state={insState.tone === 'expired' || regState.tone === 'expired' ? (insState.tone === 'expired' ? insState : regState) : (insState.tone === 'expiring' ? insState : regState)} />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="card desktop-only-table">
+              <div className="table-scroll">
+                <table className="data-table" aria-label="Car profiling table">
                 <thead>
                   <tr>
                     <th>Vehicle</th>
@@ -705,8 +784,9 @@ export const VehicleProfiling = () => {
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </div>

@@ -23,9 +23,9 @@ import {
 const COMPLETED = 'Completed / Released';
 
 const STATUS_META = {
-  ACTIVE: { label: 'Active', color: '#16A34A' },
-  'IN-SHOP': { label: 'In-Shop', color: '#D97706' },
-  OFFLINE: { label: 'Offline', color: '#DC2626' }
+  ACTIVE: { label: 'Active', color: '#10B981' },
+  'IN-SHOP': { label: 'In-Shop', color: '#F59E0B' },
+  OFFLINE: { label: 'Offline', color: '#EF4444' }
 };
 
 const shortPerson = (str) => {
@@ -98,36 +98,24 @@ const evaluateVehicleDiagnostics = (vehicle) => {
 
 const Kpi = ({ icon: Icon, tone, label, value, note, onClick, alertRed }) => (
   <div
-    className="card kpi-card"
+    className={`card kpi-card ${alertRed ? 'kpi-alert-accent' : ''}`}
     onClick={onClick}
     role={onClick ? 'button' : undefined}
     tabIndex={onClick ? 0 : undefined}
     onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
-    style={{
-      ...(onClick ? { cursor: 'pointer', transition: 'border-color 0.15s ease, transform 0.15s ease' } : {}),
-      ...(alertRed
-        ? {
-            background: '#DC2626',
-            borderColor: '#B91C1C',
-            color: '#FFFFFF'
-          }
-        : {})
-    }}
+    style={onClick ? { cursor: 'pointer' } : undefined}
   >
-    <div
-      className={`kpi-icon ${alertRed ? '' : `tone-${tone}`}`}
-      style={alertRed ? { background: 'rgba(255, 255, 255, 0.18)', color: '#FFFFFF' } : undefined}
-    >
-      <Icon size={22} />
+    <div className={`kpi-icon ${alertRed ? '' : `tone-${tone}`}`}>
+      <Icon size={19} />
     </div>
     <div style={{ minWidth: 0, flex: 1 }}>
-      <div className="kpi-label" style={alertRed ? { color: 'rgba(255, 255, 255, 0.9)' } : undefined}>
+      <div className="kpi-label">
         {label}
       </div>
-      <div className="kpi-value" style={alertRed ? { color: '#FFFFFF' } : undefined}>
+      <div className="kpi-value">
         {value}
       </div>
-      <div className="kpi-note" style={alertRed ? { color: 'rgba(255, 255, 255, 0.88)' } : undefined}>
+      <div className="kpi-note">
         {note}
       </div>
     </div>
@@ -770,43 +758,6 @@ export const Dashboard = () => {
 
   return (
     <div className="dashboard-single-screen">
-      <div className="dash-actions">
-        <span className="dash-date">{today}</span>
-        <div className="dash-actions-right" style={{ flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm btn-dash-action"
-            onClick={() => {
-              if (alertHealthVehicleIds.length > 0 && setFocusedHealthVehicleId) {
-                setFocusedHealthVehicleId(alertHealthVehicleIds);
-              }
-              setActiveTab('health');
-            }}
-          >
-            <Activity size={14} /> Vehicle Health
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm btn-dash-action"
-            onClick={() => setActiveTab('auditing')}
-          >
-            <FileText size={14} /> Reports
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm btn-dash-action"
-            onClick={() => {
-              if (unresolvedDocVehicleIds.length > 0 && setFocusedProfileVehicleId) {
-                setFocusedProfileVehicleId(unresolvedDocVehicleIds);
-              }
-              setActiveTab('profiling');
-            }}
-          >
-            <Truck size={14} /> Car Profiling
-          </button>
-        </div>
-      </div>
-
       <div className="kpi-grid">
         <Kpi
           icon={Activity}
@@ -866,7 +817,7 @@ export const Dashboard = () => {
 
       <div className="dash-grid">
         <section className="card dash-panel span-2" aria-labelledby="alerts-title">
-          <div className="card-head" style={{ flexWrap: 'wrap', gap: '0.6rem' }}>
+          <div className="dash-card-head-stacked">
             <div>
               <h2 className="card-title" id="alerts-title">
                 {leftTab === 'attention'
@@ -884,49 +835,43 @@ export const Dashboard = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', maxWidth: '100%' }}>
-              <div className="segmented" style={{ maxWidth: '100%' }}>
-                <button
-                  type="button"
-                  className={leftTab === 'attention' ? 'active' : ''}
-                  onClick={() => setLeftTab('attention')}
-                  style={{ minHeight: '30px', padding: '0.25rem 0.6rem', fontSize: '0.76rem', gap: '0.25rem' }}
-                >
-                  <span>Alerts &amp; Health</span>
-                  <span>({flagged.length})</span>
-                </button>
-                <button
-                  type="button"
-                  className={leftTab === 'maintenance' ? 'active' : ''}
-                  onClick={() => setLeftTab('maintenance')}
-                  style={{ minHeight: '30px', padding: '0.25rem 0.6rem', fontSize: '0.76rem', gap: '0.25rem' }}
-                >
-                  <span>In Maintenance</span>
-                  <span>({activeWorkOrders.length})</span>
-                </button>
-                <button
-                  type="button"
-                  className={leftTab === 'expiry' ? 'active' : ''}
-                  onClick={() => setLeftTab('expiry')}
-                  style={{
-                    minHeight: '30px',
-                    padding: '0.25rem 0.6rem',
-                    fontSize: '0.76rem',
-                    gap: '0.25rem',
-                    ...(totalUnresolvedExpiryCount > 0
-                      ? {
-                          background: leftTab === 'expiry' ? '#B91C1C' : '#DC2626',
-                          color: '#FFFFFF',
-                          fontWeight: 800,
-                          borderRadius: '6px'
-                        }
-                      : {})
-                  }}
-                >
-                  <span>Doc &amp; License Expiry</span>
-                  <span>({totalUnresolvedExpiryCount})</span>
-                </button>
-              </div>
+            <div className="segmented" style={{ maxWidth: '100%' }}>
+              <button
+                type="button"
+                className={leftTab === 'attention' ? 'active' : ''}
+                onClick={() => setLeftTab('attention')}
+                style={{ minHeight: '28px', padding: '0 0.75rem', fontSize: '0.76rem', gap: '0.25rem' }}
+              >
+                <span>Alerts &amp; Health</span>
+                <span>({flagged.length})</span>
+              </button>
+              <button
+                type="button"
+                className={leftTab === 'maintenance' ? 'active' : ''}
+                onClick={() => setLeftTab('maintenance')}
+                style={{ minHeight: '28px', padding: '0 0.75rem', fontSize: '0.76rem', gap: '0.25rem' }}
+              >
+                <span>In Maintenance</span>
+                <span>({activeWorkOrders.length})</span>
+              </button>
+              <button
+                type="button"
+                className={leftTab === 'expiry' ? 'active' : ''}
+                onClick={() => setLeftTab('expiry')}
+                style={{
+                  minHeight: '28px',
+                  padding: '0 0.75rem',
+                  fontSize: '0.76rem',
+                  gap: '0.3rem',
+                  ...(totalUnresolvedExpiryCount > 0 ? { color: 'var(--bad-text)' } : {})
+                }}
+              >
+                {totalUnresolvedExpiryCount > 0 && (
+                  <span className="status-dot offline" aria-hidden="true" />
+                )}
+                <span>Doc &amp; License Expiry</span>
+                <span>({totalUnresolvedExpiryCount})</span>
+              </button>
             </div>
           </div>
 
@@ -978,82 +923,92 @@ export const Dashboard = () => {
                 }
 
                 return (
-                  <div key={v.id} className="alert-row">
-                    <div style={{
-                      width: '42px',
-                      height: '30px',
-                      borderRadius: '6px',
-                      overflow: 'hidden',
-                      flexShrink: 0,
-                      background: '#E5E7EB',
-                      border: '1px solid var(--border-subtle)'
-                    }}>
-                      <img
-                        src={getVehicleImage(v)}
-                        alt={v.code}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    </div>
-
-                    <span className={`alert-marker ${v.status.toLowerCase().replace('-', '')}`} />
-
-                    <div className="vehicle-cell" style={{ minWidth: 0, flex: '1 1 135px' }}>
-                      <div className="vehicle-cell-title">
-                        {v.plateNo || v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.code}</span>
+                  <div
+                    key={v.id}
+                    className="dash-list-row is-clickable"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setSelectedVehicle(v);
+                      setModalType('vehicle-detail');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedVehicle(v);
+                        setModalType('vehicle-detail');
+                      }
+                    }}
+                    title={`Click to inspect profile for ${v.code}`}
+                  >
+                    <div className="dash-row-col-vehicle">
+                      <div style={{
+                        width: '40px',
+                        height: '28px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                        background: 'var(--bg-hover)'
+                      }}>
+                        <img
+                          src={getVehicleImage(v)}
+                          alt={v.code}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
                       </div>
-                      <div className="vehicle-cell-sub">{v.makeModel}</div>
+
+                      <span className={`alert-marker ${v.status.toLowerCase().replace('-', '')}`} />
+
+                      <div className="vehicle-cell">
+                        <div className="vehicle-cell-title" title={`${v.plateNo || v.code} · ${v.code}`}>
+                          {v.plateNo || v.code} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{v.code}</span>
+                        </div>
+                        <div className="vehicle-cell-sub" title={v.makeModel}>{v.makeModel}</div>
+                      </div>
                     </div>
 
-                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="dash-row-col-issue">
+                      <div className="dash-row-primary" title={headline}>
                         {headline}
                       </div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      <div className="dash-row-sub" title={subline}>
                         {subline}
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
-                      <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', flexShrink: 0 }}>
+                    <div className="dash-row-col-actions">
+                      <span className={`badge ${badgeClass}`} style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                        <span className="status-dot" aria-hidden="true" />
                         {badgeText}
                       </span>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
-                        {activeWo ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-primary btn-go-maintenance"
-                            onClick={() => setActiveTab('maintenance')}
-                            title="Open in Maintenance pipeline"
-                          >
-                            Maintenance
-                            <ArrowRight size={13} className="btn-go-arrow" />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => {
-                              if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
-                              setActiveTab('health');
-                            }}
-                            title={`Open Vehicle Health for ${v.code}`}
-                          >
-                            <Activity size={13} /> Health
-                          </button>
-                        )}
+                      {activeWo ? (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary btn-go-maintenance"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveTab('maintenance');
+                          }}
+                          title="Open in Maintenance pipeline"
+                        >
+                          Maintenance
+                          <ArrowRight size={13} className="btn-go-arrow" />
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           className="btn btn-sm btn-outline"
-                          onClick={() => {
-                            setSelectedVehicle(v);
-                            setModalType('vehicle-detail');
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (setFocusedHealthVehicleId) setFocusedHealthVehicleId(v.id);
+                            setActiveTab('health');
                           }}
-                          title={`Inspect profile for ${v.code}`}
+                          title={`Open Vehicle Health for ${v.code}`}
                         >
-                          <Search size={13} /> Profile
+                          <Activity size={13} /> Health
                         </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -1072,43 +1027,45 @@ export const Dashboard = () => {
                 const stage = wo.currentStage || 'Queued / Inspection';
 
                 return (
-                  <div key={wo.id} className="alert-row" style={{ gap: '0.75rem' }}>
-                    <div style={{
-                      width: '42px',
-                      height: '30px',
-                      borderRadius: '6px',
-                      overflow: 'hidden',
-                      flexShrink: 0,
-                      background: '#E5E7EB',
-                      border: '1px solid var(--border-subtle)'
-                    }}>
-                      {v && (
-                        <img
-                          src={getVehicleImage(v)}
-                          alt={wo.vehicleCode}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      )}
-                    </div>
-
-                    <div className="vehicle-cell" style={{ minWidth: 0, flex: '1 1 130px' }}>
-                      <div className="vehicle-cell-title">
-                        {wo.plateNo || v?.plateNo || wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.vehicleCode}</span>
+                  <div key={wo.id} className="dash-list-row">
+                    <div className="dash-row-col-vehicle">
+                      <div style={{
+                        width: '40px',
+                        height: '28px',
+                        borderRadius: '8px',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                        background: 'var(--bg-hover)'
+                      }}>
+                        {v && (
+                          <img
+                            src={getVehicleImage(v)}
+                            alt={wo.vehicleCode}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        )}
                       </div>
-                      <div className="vehicle-cell-sub">{shortPerson(wo.assignedMechanic)}</div>
+
+                      <div className="vehicle-cell">
+                        <div className="vehicle-cell-title" title={`${wo.plateNo || v?.plateNo || wo.vehicleCode} · ${wo.vehicleCode}`}>
+                          {wo.plateNo || v?.plateNo || wo.vehicleCode} · <span className="mono" style={{ color: 'var(--text-muted)' }}>{wo.vehicleCode}</span>
+                        </div>
+                        <div className="vehicle-cell-sub" title={shortPerson(wo.assignedMechanic)}>{shortPerson(wo.assignedMechanic)}</div>
+                      </div>
                     </div>
 
-                    <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div className="dash-row-col-issue">
+                      <div className="dash-row-primary" title={wo.type}>
                         {wo.type}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      <div className="dash-row-sub">
                         Reported {wo.dateReported}
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
-                      <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', fontSize: '0.75rem', flexShrink: 0 }}>
+                    <div className="dash-row-col-actions">
+                      <span className="badge badge-warning" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+                        <span className="status-dot" aria-hidden="true" />
                         {stage}
                       </span>
 
@@ -1137,62 +1094,68 @@ export const Dashboard = () => {
                 </div>
               ) : (
                 expiryAlertItems.map(item => (
-                  <div key={item.id} className="alert-row" style={{ gap: '0.75rem' }}>
-                    {item.kind === 'VEHICLE_DOC' ? (
-                      <div style={{
-                        width: '42px',
-                        height: '30px',
-                        borderRadius: '6px',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        background: '#E5E7EB',
-                        border: '1px solid var(--border-subtle)'
-                      }}>
-                        <img
-                          src={getVehicleImage(item.vehicle)}
-                          alt={item.vehicle.code}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      </div>
-                    ) : (
-                      <div style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '50%',
-                        background: '#1E293B',
-                        color: '#FFFFFF',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 800,
-                        fontSize: '0.76rem',
-                        flexShrink: 0
-                      }}>
-                        {item.driver.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
-                      </div>
-                    )}
+                  <div key={item.id} className="dash-list-row">
+                    <div className="dash-row-col-vehicle">
+                      {item.kind === 'VEHICLE_DOC' ? (
+                        <div style={{
+                          width: '40px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          background: 'var(--bg-hover)'
+                        }}>
+                          <img
+                            src={getVehicleImage(item.vehicle)}
+                            alt={item.vehicle.code}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        </div>
+                      ) : (
+                        <div style={{
+                          width: '40px',
+                          height: '28px',
+                          borderRadius: '8px',
+                          background: 'var(--bg-hover)',
+                          color: 'var(--text-main)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 600,
+                          fontSize: '0.72rem',
+                          flexShrink: 0
+                        }}>
+                          {item.driver.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()}
+                        </div>
+                      )}
 
-                    <div className="vehicle-cell" style={{ minWidth: 0, flex: '1 1 140px' }}>
-                      <div className="vehicle-cell-title">{item.title}</div>
-                      <div className="vehicle-cell-sub">{item.sub}</div>
+                      <div className="vehicle-cell">
+                        <div className="vehicle-cell-title" title={item.title}>{item.title}</div>
+                        <div className="vehicle-cell-sub" title={item.sub}>{item.sub}</div>
+                      </div>
                     </div>
 
-                    <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.84rem', color: item.tone === 'expired' ? '#DC2626' : '#B45309' }}>
+                    <div className="dash-row-col-issue">
+                      <div
+                        className="dash-row-primary"
+                        style={{ color: item.tone === 'expired' ? 'var(--bad-text)' : 'var(--warn-text)' }}
+                        title={item.detail}
+                      >
                         {item.detail}
                       </div>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                      <div className="dash-row-sub">
                         {item.kind === 'VEHICLE_DOC'
                           ? 'Vehicle Registration / Insurance Document'
                           : 'Employee Driver\u2019s License Tracking'}
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
+                    <div className="dash-row-col-actions">
                       <span
                         className={`badge ${item.tone === 'expired' ? 'badge-danger' : 'badge-warning'}`}
-                        style={{ whiteSpace: 'nowrap', fontSize: '0.73rem', flexShrink: 0 }}
+                        style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                       >
+                        <span className="status-dot" aria-hidden="true" />
                         {item.badgeText}
                       </span>
 
@@ -1201,7 +1164,11 @@ export const Dashboard = () => {
                           type="button"
                           className="btn btn-sm btn-outline"
                           onClick={() => {
-                            setSelectedVehicle(item.vehicle);
+                            setSelectedVehicle({
+                              ...item.vehicle,
+                              _initialTab: 'paperwork',
+                              _autoEdit: true
+                            });
                             setModalType('vehicle-detail');
                           }}
                         >
@@ -1229,58 +1196,98 @@ export const Dashboard = () => {
 
         <section className="card dash-panel span-2" aria-labelledby="avail-title">
           <div className="card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="card-title" id="avail-title">Availability &amp; health</h2>
+            <div>
+              <h2 className="card-title" id="avail-title">Availability &amp; health</h2>
+              <div className="card-sub">{vehicles.length} fleet units tracked</div>
+            </div>
             <button
               type="button"
               className="btn btn-sm btn-outline"
-              style={{ minHeight: '28px', padding: '0 0.55rem', fontSize: '0.74rem' }}
               onClick={() => setActiveTab('health')}
             >
               Health tracker
             </button>
           </div>
           <div className="availability-body">
-            <div className="donut-wrap">
-              <svg viewBox="0 0 140 140" role="img" aria-label={`${active} active, ${inShop} in-shop, ${offline} offline`}>
-                <circle cx="70" cy="70" r={R} fill="none" stroke="#EEF1F5" strokeWidth="18" />
-                {segments.map(seg => seg.n > 0 && (
-                  <circle
-                    key={seg.s}
-                    cx="70" cy="70" r={R}
-                    fill="none"
-                    stroke={STATUS_META[seg.s].color}
-                    strokeWidth="18"
-                    strokeDasharray={`${seg.len} ${C - seg.len}`}
-                    strokeDashoffset={-seg.offset}
-                  />
-                ))}
-              </svg>
-              <div className="donut-center">
-                <strong>{pct(active)}%</strong>
-                <span>available</span>
+            <div className="avail-hero-tile">
+              <div className="donut-wrap">
+                <svg viewBox="0 0 140 140" role="img" aria-label={`${active} active, ${inShop} in-shop, ${offline} offline`}>
+                  <circle cx="70" cy="70" r={R} fill="none" stroke="var(--track-bg)" strokeWidth="16" />
+                  {segments.map(seg => seg.n > 0 && (
+                    <circle
+                      key={seg.s}
+                      cx="70" cy="70" r={R}
+                      fill="none"
+                      stroke={STATUS_META[seg.s].color}
+                      strokeWidth="16"
+                      strokeLinecap="round"
+                      strokeDasharray={`${Math.max(seg.len - 4, 2)} ${C}`}
+                      strokeDashoffset={-seg.offset}
+                    />
+                  ))}
+                </svg>
+                <div className="donut-center">
+                  <strong>{pct(active)}%</strong>
+                  <span>available</span>
+                </div>
+              </div>
+
+              <div className="avail-breakdown">
+                <div className="avail-seg-bar" aria-hidden="true">
+                  {segments.map(seg => seg.n > 0 && (
+                    <span
+                      key={seg.s}
+                      style={{
+                        width: `${pct(seg.n)}%`,
+                        background: STATUS_META[seg.s].color
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="legend-list">
+                  {segments.map(seg => (
+                    <div key={seg.s} className="legend-row">
+                      <span className="legend-swatch" style={{ background: STATUS_META[seg.s].color }} />
+                      <span>{STATUS_META[seg.s].label}</span>
+                      <span className="legend-count">
+                        {seg.n} <span className="legend-pct">({pct(seg.n)}%)</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div className="legend-list" style={{ flex: 1, minWidth: 0 }}>
-              {segments.map(seg => (
-                <div key={seg.s} className="legend-row">
-                  <span className="legend-swatch" style={{ background: STATUS_META[seg.s].color }} />
-                  {STATUS_META[seg.s].label}
-                  <span className="legend-count">{seg.n} <span className="legend-pct">({pct(seg.n)}%)</span></span>
+
+            <div className="avail-health-section">
+              <div className="avail-health-heading">
+                <span>Diagnostic health</span>
+                <span className="mono">{healthyCount + dueSoonHealthCount + overdueHealthCount} units</span>
+              </div>
+              <div className="avail-mini-grid">
+                <div className="avail-mini-tile">
+                  <span className="avail-mini-label">
+                    <span className="status-dot active" aria-hidden="true" />
+                    Healthy
+                  </span>
+                  <span className="avail-mini-val">{healthyCount}</span>
                 </div>
-              ))}
-              <div style={{
-                marginTop: '0.35rem',
-                paddingTop: '0.55rem',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                gap: '0.4rem',
-                fontSize: '0.76rem',
-                fontWeight: 700
-              }}>
-                <span style={{ color: '#16A34A' }}>{healthyCount} Healthy</span>
-                <span style={{ color: '#D97706' }}>{dueSoonHealthCount} Due soon</span>
-                <span style={{ color: '#DC2626' }}>{overdueHealthCount} Overdue</span>
+                <div className="avail-mini-tile">
+                  <span className="avail-mini-label">
+                    <span className="status-dot inshop" aria-hidden="true" />
+                    Due soon
+                  </span>
+                  <span className="avail-mini-val">{dueSoonHealthCount}</span>
+                </div>
+                <div className="avail-mini-tile">
+                  <span className="avail-mini-label">
+                    <span className="status-dot offline" aria-hidden="true" />
+                    Overdue
+                  </span>
+                  <span className="avail-mini-val" style={overdueHealthCount > 0 ? { color: 'var(--bad-text)' } : undefined}>
+                    {overdueHealthCount}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

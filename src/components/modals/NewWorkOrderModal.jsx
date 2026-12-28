@@ -148,7 +148,7 @@ export const NewWorkOrderModal = () => {
 
   return (
     <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
+      <div className="modal-box mobile-form-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '640px' }}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <Wrench size={19} color="var(--primary)" />
@@ -266,9 +266,10 @@ export const NewWorkOrderModal = () => {
             <div style={{ marginBottom: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div>
                 <label className="form-label">Scheduling Status</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem' }}>
+                <div className="mobile-seg-track" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem' }}>
                   <button
                     type="button"
+                    className={`mobile-seg-btn${scheduleMode === 'SCHEDULED' ? ' is-active' : ''}`}
                     onClick={() => setScheduleMode('SCHEDULED')}
                     style={{
                       padding: '0.5rem 0.65rem',
@@ -285,6 +286,7 @@ export const NewWorkOrderModal = () => {
                   </button>
                   <button
                     type="button"
+                    className={`mobile-seg-btn${scheduleMode === 'UNSCHEDULED' ? ' is-active' : ''}`}
                     onClick={() => {
                       setScheduleMode('UNSCHEDULED');
                       setCurrentStage('Queued / Inspection');
@@ -345,18 +347,21 @@ export const NewWorkOrderModal = () => {
             </div>
 
             {/* 4. Next Change / Service Interval (Track by KM, Date, or Both) */}
-            <div style={{
-              background: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '6px',
-              padding: '0.85rem',
-              marginBottom: '0.85rem'
-            }}>
+            <div
+              className="wo-trigger-section"
+              style={{
+                background: 'var(--bg-surface-subtle)',
+                border: '1px solid var(--border-light)',
+                borderRadius: '6px',
+                padding: '0.85rem',
+                marginBottom: '0.85rem'
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Next Service / Oil Change Trigger
                 </span>
-                <div style={{ display: 'flex', gap: '0.3rem' }}>
+                <div className="mobile-seg-track wo-mode-track" style={{ display: 'flex', gap: '0.3rem' }}>
                   {[
                     { id: 'BOTH', label: 'By KM + Date' },
                     { id: 'KM', label: 'By Odometer (KM)' },
@@ -365,7 +370,7 @@ export const NewWorkOrderModal = () => {
                     <button
                       key={mode.id}
                       type="button"
-                      className="btn btn-xs"
+                      className={`btn btn-xs mobile-seg-btn${trackMode === mode.id ? ' is-active' : ''}`}
                       onClick={() => setTrackMode(mode.id)}
                       style={{
                         background: trackMode === mode.id ? 'var(--text-primary)' : 'var(--bg-card)',
@@ -381,7 +386,7 @@ export const NewWorkOrderModal = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '0.65rem' }}>
+              <div className="wo-trigger-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '0.65rem' }}>
                 {(trackMode === 'KM' || trackMode === 'BOTH') && (
                   <>
                     <div className="form-group" style={{ margin: 0 }}>
@@ -418,7 +423,7 @@ export const NewWorkOrderModal = () => {
 
                 {(trackMode === 'DATE' || trackMode === 'BOTH') && (
                   <>
-                    <div className="form-group" style={{ margin: 0 }}>
+                    <div className="form-group wo-date-interval-field" style={{ margin: 0 }}>
                       <label className="form-label" style={{ fontSize: '0.74rem' }}>
                         <CalendarDays size={12} style={{ display: 'inline', marginRight: 3, verticalAlign: -1 }} />
                         Date Interval (Auto):

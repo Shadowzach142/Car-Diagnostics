@@ -73,7 +73,7 @@ export const VehicleSelect = ({
 
       {showFilterPills && (
         <div
-          className="vehicle-category-pills"
+          className="vehicle-category-pills no-scrollbar"
           style={{
             display: 'flex',
             gap: '0.3rem',

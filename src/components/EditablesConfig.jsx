@@ -232,8 +232,8 @@ export const EditablesConfig = () => {
   return (
     <div className="page">
       {/* Zone 2: Page Toolbar */}
-      <div className="page-toolbar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+      <div className="page-toolbar editables-mobile-toolbar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="editables-filter-pills no-scrollbar" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
           {[
             { id: 'ALL', label: 'All Lists' },
             { id: 'departments', label: `Departments (${(editables.departments || []).length})` },

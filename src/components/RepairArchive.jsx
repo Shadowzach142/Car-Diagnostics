@@ -143,7 +143,7 @@ export const RepairArchive = () => {
   };
 
   const renderReportsTable = (tableRows, emptyMessage) => (
-    <div className="table-wrap">
+    <div className={`table-wrap reports-table-wrap${tableRows.length === 0 ? ' is-empty' : ''}`}>
       <table className="data-table" aria-label="Reports logs history">
         <thead>
           <tr>
@@ -282,34 +282,36 @@ export const RepairArchive = () => {
 
   return (
     <div className="page">
-      <div className="page-toolbar">
-        <select
-          className="form-select toolbar-select"
-          value={vehicleFilter}
-          onChange={(e) => setVehicleFilter(e.target.value)}
-          aria-label="Filter by vehicle"
-        >
-          <option value="ALL">All vehicles</option>
-          {vehicles.map((v) => (
-            <option key={v.id} value={v.code}>
-              {v.plateNo || v.code} &bull; {v.code}
-            </option>
-          ))}
-        </select>
+      <div className="page-toolbar reports-mobile-toolbar">
+        <div className="reports-filter-row">
+          <select
+            className="form-select toolbar-select"
+            value={vehicleFilter}
+            onChange={(e) => setVehicleFilter(e.target.value)}
+            aria-label="Filter by vehicle"
+          >
+            <option value="ALL">All vehicles</option>
+            {vehicles.map((v) => (
+              <option key={v.id} value={v.code}>
+                {v.plateNo || v.code} &bull; {v.code}
+              </option>
+            ))}
+          </select>
 
-        <select
-          className="form-select toolbar-select"
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          aria-label="Filter by branch"
-        >
-          <option value="ALL">All branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.municipality}>
-              {b.municipality}
-            </option>
-          ))}
-        </select>
+          <select
+            className="form-select toolbar-select"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label="Filter by branch"
+          >
+            <option value="ALL">All branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.municipality}>
+                {b.municipality}
+              </option>
+            ))}
+          </select>
+        </div>
 
         {(branchFilter !== 'ALL' || vehicleFilter !== 'ALL') && (
           <button
@@ -332,43 +334,48 @@ export const RepairArchive = () => {
 
         <span className="spacer" />
 
-        <span className="stat-chip">
+        <span className="stat-chip reports-month-chip">
           This Month <strong>{currentMonthRows.length}</strong>
         </span>
-        <button
-          type="button"
-          className="btn btn-outline no-print"
-          onClick={handleExportCsv}
-          title="Export reports history to CSV"
-        >
-          <Download size={16} /> Export CSV
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary no-print"
-          onClick={() => setModalType('add-ledger')}
-          title="Add report entry"
-        >
-          <Plus size={16} /> Add Report
-        </button>
+        <div className="reports-actions-row">
+          <button
+            type="button"
+            className="btn btn-outline no-print"
+            onClick={handleExportCsv}
+            title="Export reports history to CSV"
+          >
+            <Download size={16} /> Export CSV
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary no-print"
+            onClick={() => setModalType('add-ledger')}
+            title="Add report entry"
+          >
+            <Plus size={16} /> Add Report
+          </button>
+        </div>
       </div>
 
       <div className="page-body">
         <div>
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '0.6rem',
-            padding: '0.65rem 0.9rem',
-            marginBottom: '0.75rem',
-            background: 'var(--bg-surface-subtle)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '10px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              <Calendar size={15} color="var(--text-main)" />
+          <div
+            className="reports-month-banner"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '0.6rem',
+              padding: '0.65rem 0.9rem',
+              marginBottom: '0.75rem',
+              background: 'var(--bg-surface-subtle)',
+              border: '1px solid var(--border-light)',
+              borderRadius: '10px'
+            }}
+          >
+            <div className="reports-month-banner-text" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+              <Calendar size={15} color="var(--text-main)" style={{ flexShrink: 0 }} />
               <span>
                 Showing reports within <strong style={{ color: 'var(--text-main)' }}>{formatArchiveMonthLabel(currentMonthKey)}</strong>
               </span>

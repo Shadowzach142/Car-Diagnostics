@@ -441,62 +441,70 @@ export const OngoingHealth = () => {
   return (
     <div className="page">
       {/* Page Toolbar */}
-      <div className="page-toolbar">
-        <select
-          className="form-select toolbar-select"
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          aria-label="Filter branch station"
-        >
-          <option value="ALL">All branches</option>
-          {branches.map(b => (
-            <option key={b.id} value={b.id}>{b.municipality}</option>
-          ))}
-        </select>
-
-        <select
-          className="form-select toolbar-select"
-          value={diagFilter}
-          onChange={(e) => setDiagFilter(e.target.value)}
-          aria-label="Filter diagnostic item"
-        >
-          <option value="ALL">All diagnostics</option>
-          <option value="OIL">Change Oil Only</option>
-          <option value="BRAKES">Brakes &amp; Fluid</option>
-          <option value="DIELECTRIC">Dielectric &amp; Tires</option>
-        </select>
-
-        {(branchFilter !== 'ALL' || diagFilter !== 'ALL') && (
-          <button
-            type="button"
-            className="btn btn-sm btn-outline"
-            onClick={() => {
-              setBranchFilter('ALL');
-              setDiagFilter('ALL');
-            }}
+      <div className="page-toolbar health-mobile-toolbar">
+        <div className="toolbar-filters-strip health-filters-strip no-scrollbar">
+          <select
+            className="form-select toolbar-select"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label="Filter branch station"
           >
-            <RotateCcw size={14} /> Reset
-          </button>
-        )}
+            <option value="ALL">All branches</option>
+            {branches.map(b => (
+              <option key={b.id} value={b.id}>{b.municipality}</option>
+            ))}
+          </select>
+
+          <select
+            className="form-select toolbar-select"
+            value={diagFilter}
+            onChange={(e) => setDiagFilter(e.target.value)}
+            aria-label="Filter diagnostic item"
+          >
+            <option value="ALL">All diagnostics</option>
+            <option value="OIL">Change Oil Only</option>
+            <option value="BRAKES">Brakes &amp; Fluid</option>
+            <option value="DIELECTRIC">Dielectric &amp; Tires</option>
+          </select>
+
+          {(branchFilter !== 'ALL' || diagFilter !== 'ALL') && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline health-reset-btn"
+              onClick={() => {
+                setBranchFilter('ALL');
+                setDiagFilter('ALL');
+              }}
+              title="Reset filters"
+              aria-label="Reset filters"
+            >
+              <RotateCcw size={14} /> <span className="health-reset-label">Reset</span>
+            </button>
+          )}
+        </div>
 
         <span className="spacer" />
 
-        <span className="stat-chip">
-          Vehicles <strong>{healthVehicles.length}</strong>
-        </span>
+        <div className="toolbar-primary-row health-primary-row">
+          <div className="toolbar-meta-group">
+            <span className="stat-chip">
+              Vehicles <strong>{healthVehicles.length}</strong>
+            </span>
+          </div>
 
-        {isDirector && (
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setAddCarSearch('');
-              setAddCarPickerOpen(true);
-            }}
-          >
-            <Plus size={16} /> Add Cars
-          </button>
-        )}
+          {isDirector && (
+            <button
+              type="button"
+              className="btn btn-primary health-add-btn"
+              onClick={() => {
+                setAddCarSearch('');
+                setAddCarPickerOpen(true);
+              }}
+            >
+              <Plus size={16} /> Add Cars
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Responsive Card Grid (Matches Car Profiling & Employees) */}
@@ -557,47 +565,46 @@ export const OngoingHealth = () => {
                 className={`data-card ${focusedHealthIds.includes(v.id) ? 'health-focus-pulse' : ''}`}
                 style={{
                   background: 'var(--bg-surface)',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: '12px',
-                  padding: '1.15rem 1.25rem',
+                  border: '1px solid var(--border-hairline)',
+                  borderRadius: '20px',
+                  padding: '1.15rem',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  boxShadow: 'var(--shadow-sm)'
+                  boxShadow: 'var(--shadow-card)'
                 }}
               >
                 <div>
-                  {/* Header: Matches Car Profiling (58x58 Photo, Code + Year, Model, Plate Pill + Station, Status Pill) */}
-                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', marginBottom: '1.05rem' }}>
+                  {/* Header: Matches Car Profiling (54x54 Photo, Plate + Year, Model, Code Pill + Station, Status Pill) */}
+                  <div style={{ display: 'flex', gap: '0.8rem', alignItems: 'flex-start', marginBottom: '0.9rem' }}>
                     <img
                       src={img}
                       alt={v.code}
                       style={{
-                        width: '58px',
-                        height: '58px',
-                        borderRadius: '12px',
+                        width: '54px',
+                        height: '54px',
+                        borderRadius: '14px',
                         objectFit: 'cover',
-                        border: '1px solid var(--border-light)',
                         background: 'var(--bg-surface-subtle)',
                         flexShrink: 0
                       }}
                     />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-                          <strong style={{ fontSize: '1.02rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                          <strong style={{ fontSize: '0.96rem', fontWeight: 600, color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
                             {v.plateNo || v.code}
                           </strong>
                           <span
                             style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 700,
+                              fontSize: '0.72rem',
+                              fontWeight: 500,
                               color: 'var(--text-secondary)',
                               background: 'var(--bg-surface-subtle)',
-                              border: '1px solid var(--border-light)',
-                              borderRadius: '5px',
-                              padding: '1px 6px',
-                              flexShrink: 0
+                              borderRadius: '999px',
+                              padding: '1px 7px',
+                              flexShrink: 0,
+                              fontVariantNumeric: 'tabular-nums'
                             }}
                           >
                             {v.year}
@@ -605,23 +612,17 @@ export const OngoingHealth = () => {
                         </div>
                         <span
                           className={`badge ${isOverdueCard ? 'badge-danger' : isDue ? 'badge-warning' : 'badge-success'}`}
-                          style={{
-                            fontSize: '0.64rem',
-                            fontWeight: 700,
-                            letterSpacing: '0.03em',
-                            textTransform: 'uppercase',
-                            padding: '0.16rem 0.5rem',
-                            flexShrink: 0
-                          }}
+                          style={{ flexShrink: 0 }}
                         >
-                          {isOverdueCard ? 'OVERDUE' : isDue ? 'SERVICE SOON' : 'HEALTHY'}
+                          <span className="status-dot" aria-hidden="true" />
+                          {isOverdueCard ? 'Overdue' : isDue ? 'Service Soon' : 'Healthy'}
                         </span>
                       </div>
                       <div
                         style={{
                           fontSize: '0.82rem',
                           color: 'var(--text-secondary)',
-                          marginTop: '3px',
+                          marginTop: '2px',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis'
@@ -630,18 +631,17 @@ export const OngoingHealth = () => {
                       >
                         {v.makeModel}
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '5px', minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '4px', minWidth: 0 }}>
                         <span
                           className="mono"
                           style={{
                             display: 'inline-block',
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            color: 'var(--text-main)',
-                            background: 'var(--bg-surface-subtle)',
-                            border: '1px solid var(--border-light)',
-                            borderRadius: '5px',
-                            padding: '1px 7px',
+                            fontSize: '0.72rem',
+                            fontWeight: 500,
+                            color: 'var(--text-muted)',
+                            background: 'var(--bg-hover)',
+                            borderRadius: '6px',
+                            padding: '1px 6px',
                             flexShrink: 0
                           }}
                         >
@@ -649,9 +649,9 @@ export const OngoingHealth = () => {
                         </span>
                         <span
                           style={{
-                            fontSize: '0.7rem',
-                            fontWeight: 600,
-                            color: 'var(--text-tertiary)',
+                            fontSize: '0.74rem',
+                            fontWeight: 400,
+                            color: 'var(--text-muted)',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
                             textOverflow: 'ellipsis'
@@ -664,8 +664,8 @@ export const OngoingHealth = () => {
                     </div>
                   </div>
 
-                  {/* Diagnostic Items with Clean Progress Meter Bars */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '1.1rem' }}>
+                  {/* Diagnostic Items in Soft Tonal Sub-Tiles */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginBottom: '0.95rem' }}>
                     {evaluatedDiags.map(d => {
                       const { ev } = d;
                       const showKmBar = (d.trackMode === 'KM' || d.trackMode === 'BOTH') && ev.remainingKm !== null;
@@ -683,7 +683,7 @@ export const OngoingHealth = () => {
                       }
 
                       const barColor = isOverdue
-                        ? '#DC2626'
+                        ? '#EF4444'
                         : isSoon
                         ? '#F59E0B'
                         : '#10B981';
@@ -703,25 +703,26 @@ export const OngoingHealth = () => {
                             }
                           }}
                           style={{
-                            padding: '0.2rem 0.35rem',
-                            margin: '0 -0.35rem',
-                            borderRadius: '6px',
+                            padding: '0.6rem 0.75rem',
+                            borderRadius: '14px',
+                            background: 'var(--bg-surface-subtle)',
                             cursor: isReadOnly ? 'default' : 'pointer',
                             transition: 'background 0.15s ease'
                           }}
-                          onMouseEnter={isReadOnly ? undefined : (e) => { e.currentTarget.style.background = 'var(--bg-surface-subtle)'; }}
-                          onMouseLeave={isReadOnly ? undefined : (e) => { e.currentTarget.style.background = 'transparent'; }}
+                          onMouseEnter={isReadOnly ? undefined : (e) => { e.currentTarget.style.background = 'var(--brand-tint-hover)'; }}
+                          onMouseLeave={isReadOnly ? undefined : (e) => { e.currentTarget.style.background = 'var(--bg-surface-subtle)'; }}
                           title={isReadOnly ? undefined : 'Click to edit KM or Date interval'}
                         >
                           {/* Top Row: Diagnostic Name & Remaining KM / Date Badge */}
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.38rem' }}>
-                            <span style={{ fontWeight: 600, fontSize: '0.8rem', color: 'var(--text-main)' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' }}>
+                            <span style={{ fontWeight: 500, fontSize: '0.82rem', color: 'var(--text-main)' }}>
                               {d.type}
                             </span>
                             <span
                               className={`badge ${isOverdue ? 'badge-danger' : isSoon ? 'badge-warning' : 'badge-success'}`}
-                              style={{ fontSize: '0.67rem', fontWeight: 700, padding: '0.12rem 0.48rem', borderRadius: '6px', flexShrink: 0 }}
+                              style={{ fontSize: '0.72rem', fontWeight: 500, flexShrink: 0 }}
                             >
+                              <span className="status-dot" aria-hidden="true" />
                               {badgeLabel}
                             </span>
                           </div>
@@ -730,7 +731,7 @@ export const OngoingHealth = () => {
                           <div
                             style={{
                               height: '5px',
-                              background: '#E2E8F0',
+                              background: 'var(--track-bg)',
                               borderRadius: '999px',
                               overflow: 'hidden'
                             }}
@@ -1671,23 +1672,23 @@ export const OngoingHealth = () => {
                                 gap: '0.75rem',
                                 padding: '0.7rem 0.85rem',
                                 borderRadius: '10px',
-                                background: isSelected ? 'var(--lime-soft)' : 'var(--bg-surface)',
-                                border: `1px solid ${isSelected ? 'var(--lime)' : 'var(--border-light)'}`,
+                                background: isSelected ? 'var(--bg-hover)' : 'var(--bg-surface)',
+                                border: `1px solid ${isSelected ? 'var(--cta-bg)' : 'var(--border-subtle)'}`,
                                 cursor: 'pointer'
                               }}
                             >
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0, flex: 1 }}>
                                 <span style={{
-                                  width: '38px',
-                                  height: '38px',
-                                  borderRadius: '9px',
-                                  background: '#1E293B',
-                                  color: '#FFFFFF',
+                                  width: '36px',
+                                  height: '36px',
+                                  borderRadius: '8px',
+                                  background: 'var(--cta-bg)',
+                                  color: 'var(--cta-text)',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  fontWeight: 800,
-                                  fontSize: '0.8rem',
+                                  fontWeight: 600,
+                                  fontSize: '0.78rem',
                                   flexShrink: 0
                                 }}>
                                   {empInitials}
@@ -1936,39 +1937,40 @@ export const OngoingHealth = () => {
                           flexDirection: 'column',
                           justifyContent: 'space-between',
                           background: inRange
-                            ? (isStart || isEnd ? 'var(--lime)' : 'var(--lime-soft)')
+                            ? (isStart || isEnd ? 'var(--cta-bg)' : 'var(--bg-hover)')
                             : cell.inMonth
                             ? 'var(--bg-surface)'
-                            : '#FAFAFC',
+                            : 'var(--bg-canvas)',
                           opacity: cell.inMonth || inRange ? 1 : 0.45,
                           inset: undefined,
-                          boxShadow: isToday ? 'inset 0 0 0 1.5px #16A34A' : undefined,
+                          boxShadow: isToday ? 'inset 0 0 0 1.5px #10B981' : undefined,
                           transition: 'background 0.08s ease'
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '3px' }}>
                           <span style={{
                             fontSize: '0.76rem',
-                            fontWeight: 800,
-                            color: isToday ? '#FFFFFF' : 'var(--text-main)',
+                            fontWeight: 600,
+                            fontVariantNumeric: 'tabular-nums',
+                            color: isToday ? '#FFFFFF' : (isStart || isEnd) ? 'var(--cta-text)' : 'var(--text-main)',
                             width: isToday ? '22px' : 'auto',
                             height: isToday ? '22px' : 'auto',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: '50%',
-                            background: isToday ? '#16A34A' : 'transparent'
+                            background: isToday ? '#10B981' : 'transparent'
                           }}>
                             {cell.dayNum}
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                             {isToday && (
-                              <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803D', letterSpacing: '0.03em' }}>
+                              <span style={{ fontSize: '0.56rem', fontWeight: 600, color: isStart || isEnd ? 'var(--cta-text)' : 'var(--ok-text)', letterSpacing: '0.03em' }}>
                                 TODAY
                               </span>
                             )}
                             {(isStart || isEnd) && (
-                              <span style={{ fontSize: '0.58rem', fontWeight: 800, textTransform: 'uppercase', color: '#1E293B' }}>
+                              <span style={{ fontSize: '0.58rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--cta-text)' }}>
                                 {isStart && isEnd ? '1d' : isStart ? 'Start' : 'Due'}
                               </span>
                             )}
@@ -1978,9 +1980,9 @@ export const OngoingHealth = () => {
                         {busyCount > 0 && (
                           <div style={{
                             fontSize: '0.62rem',
-                            fontWeight: 700,
-                            color: '#B45309',
-                            background: '#FEF3C7',
+                            fontWeight: 500,
+                            color: 'var(--warn-text)',
+                            background: 'var(--warn-bg)',
                             borderRadius: '4px',
                             padding: '1px 4px',
                             textAlign: 'center',

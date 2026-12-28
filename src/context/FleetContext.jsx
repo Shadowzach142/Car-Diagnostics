@@ -10,6 +10,7 @@ import {
   DEFAULT_DRIVERS,
   WORK_ORDER_STAGES,
   DEFAULT_TRIP_LOGS,
+  DEFAULT_MECHANIC_TICKETS,
   buildDefaultVehicleDiagnostics,
   getVehicleImage,
   getVehicleAuthorizedDrivers,
@@ -30,6 +31,7 @@ const STORAGE_KEYS = {
   SETTINGS: 'flt_settings_react_v4',
   INCIDENTS: 'flt_incidents_react_v1',
   TRIPS: 'flt_trip_logs_react_v1',
+  MECHANIC_TICKETS: 'flt_mechanic_tickets_react_v1',
   NOTIFICATIONS: 'flt_notifications_react_v1',
   NOTIFICATION_STATE: 'flt_notification_state_react_v1'
 };
@@ -302,6 +304,17 @@ export const FleetProvider = ({ children }) => {
     }
   });
 
+  const [mechanicTickets, setMechanicTickets] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.MECHANIC_TICKETS);
+    if (!saved) return DEFAULT_MECHANIC_TICKETS;
+    try {
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed : DEFAULT_MECHANIC_TICKETS;
+    } catch {
+      return DEFAULT_MECHANIC_TICKETS;
+    }
+  });
+
   const [settings, setSettings] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
     let parsed = {};
@@ -316,12 +329,16 @@ export const FleetProvider = ({ children }) => {
       }
     }
     const validRole = ['MECHANIC', 'DRIVER'].includes(parsed.currentRole) ? parsed.currentRole : 'DIRECTOR';
+    const savedTheme = parsed.themeMode || localStorage.getItem('flt_theme_mode');
+    const validTheme = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system';
     return {
       seniorMode: false,
       highContrast: false,
+      themeMode: validTheme, // 'light' | 'dark' | 'system'
       currentMechanic: DEFAULT_EDITABLES.mechanics[0],
       currentDriver: DEFAULT_DRIVERS[0]?.id || '',
       ...parsed,
+      themeMode: validTheme,
       currentRole: validRole // 'DIRECTOR' | 'MECHANIC' | 'DRIVER'
     };
   });
@@ -463,6 +480,10 @@ export const FleetProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.REPAIRS, JSON.stringify(repairArchive));
   }, [repairArchive]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MECHANIC_TICKETS, JSON.stringify(mechanicTickets));
+  }, [mechanicTickets]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(auditLogs));
@@ -790,7 +811,46 @@ export const FleetProvider = ({ children }) => {
     document.documentElement.classList.toggle('high-contrast', settings.highContrast);
   }, [settings]);
 
+  // Theme Mode ('light' | 'dark' | 'system') + live OS prefers-color-scheme listener
+  useEffect(() => {
+    const mode = ['light', 'dark', 'system'].includes(settings.themeMode) ? settings.themeMode : 'system';
+    const media = typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
+
+    const applyTheme = () => {
+      const isDark = mode === 'dark' || (mode === 'system' && Boolean(media?.matches));
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    };
+
+    applyTheme();
+    try {
+      localStorage.setItem('flt_theme_mode', mode);
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    if (mode === 'system' && media) {
+      if (media.addEventListener) {
+        media.addEventListener('change', applyTheme);
+        return () => media.removeEventListener('change', applyTheme);
+      }
+      if (media.addListener) {
+        media.addListener(applyTheme);
+        return () => media.removeListener(applyTheme);
+      }
+    }
+    return undefined;
+  }, [settings.themeMode]);
+
   // Actions
+  const setThemeMode = (mode) => {
+    const valid = ['light', 'dark', 'system'].includes(mode) ? mode : 'system';
+    setSettings(prev => ({ ...prev, themeMode: valid, highContrast: false }));
+  };
+
   const toggleSeniorMode = () => {
     setSettings(prev => ({ ...prev, seniorMode: !prev.seniorMode }));
   };
@@ -1998,6 +2058,22 @@ export const FleetProvider = ({ children }) => {
       }));
     }
 
+    // Sync linked Mechanic Ticket scheduled date/time when its Calendar event is rescheduled
+    const linkedTicketId =
+      existing?.sourceTicketId ||
+      (typeof id === 'string' && id.startsWith('BK-TKT-') ? id.slice(7) : null);
+    if (linkedTicketId && (updates.date !== undefined || updates.startTime !== undefined || updates.endTime !== undefined)) {
+      setMechanicTickets(prev => prev.map(t => {
+        if (t.id !== linkedTicketId) return t;
+        return {
+          ...t,
+          scheduledDate: updates.date ?? t.scheduledDate,
+          scheduledStartTime: updates.startTime ?? t.scheduledStartTime,
+          scheduledEndTime: updates.endTime ?? t.scheduledEndTime
+        };
+      }));
+    }
+
     const updated = existing ? { ...existing, ...updates } : updates;
     const changes = [];
     if (existing) {
@@ -2421,6 +2497,165 @@ export const FleetProvider = ({ children }) => {
     return true;
   };
 
+  const addMechanicTicket = (payload) => {
+    const veh = vehicles.find(v => v.id === payload.vehicleId || v.code === payload.vehicleCode);
+    const branchObj = branches.find(b => b.id === (payload.branchId || veh?.branchId));
+    const newTicket = {
+      id: nextSequentialId('MTK-', 3, mechanicTickets),
+      vehicleId: veh?.id || payload.vehicleId || '',
+      vehicleCode: veh?.code || payload.vehicleCode || '',
+      plateNo: veh?.plateNo || payload.plateNo || payload.vehicleCode || '',
+      makeModel: veh?.makeModel || payload.makeModel || '',
+      branchId: branchObj?.id || veh?.branchId || 'BR-KID',
+      branch: branchObj?.municipality || payload.branch || 'Kidapawan District',
+      title: String(payload.title || '').trim() || 'Maintenance concern',
+      notes: String(payload.notes || '').trim(),
+      mechanic: String(payload.mechanic || (settings?.currentMechanic || 'Motorpool Mechanic').split(' (')[0]).trim(),
+      priority: payload.priority || 'MEDIUM',
+      dateRaised: payload.dateRaised || new Date().toISOString().substring(0, 10),
+      status: 'PENDING',
+      scheduledDate: null,
+      scheduledStartTime: null,
+      scheduledEndTime: null,
+      bookingId: null
+    };
+    setMechanicTickets(prev => [newTicket, ...prev]);
+    logAuditEvent(
+      'Mechanic Ticket Raised',
+      'MAINTENANCE_OPS',
+      `${newTicket.mechanic} logged maintenance ticket ${newTicket.id} for ${newTicket.plateNo || newTicket.vehicleCode}: "${newTicket.title}".`
+    );
+    return newTicket;
+  };
+
+  const scheduleMechanicTicket = (ticketId, { date, startTime = '08:00', endTime = '10:00', assignedMechanic, notes } = {}) => {
+    const ticket = mechanicTickets.find(t => t.id === ticketId);
+    if (!ticket || !date) return null;
+
+    const targetVehicle = vehicles.find(v => v.id === ticket.vehicleId || v.code === ticket.vehicleCode);
+    const targetBranch = branches.find(b => b.id === (targetVehicle?.branchId || ticket.branchId || 'BR-KID'));
+
+    // Match mechanic short name to full directory label when available so Mechanic-role filtering matches
+    const rawMech = String(assignedMechanic || ticket.mechanic || '').trim();
+    const matchedFullMech = (editables.mechanics || []).find(
+      m => m.toLowerCase() === rawMech.toLowerCase() || m.toLowerCase().startsWith(rawMech.toLowerCase())
+    );
+    const resolvedMechanic = matchedFullMech || rawMech || (editables.mechanics || [])[0] || 'Motorpool Mechanic';
+
+    const parseHour = (timeStr, fallback) => {
+      const [h, m] = String(timeStr || '').split(':').map(Number);
+      if (Number.isNaN(h)) return fallback;
+      return Number((h + (Number.isNaN(m) ? 0 : m / 60)).toFixed(2));
+    };
+
+    const startHour = parseHour(startTime, 8);
+    const parsedEnd = parseHour(endTime, startHour + 2);
+    const endHour = parsedEnd > startHour ? parsedEnd : Math.min(23, startHour + 2);
+
+    const year = new Date().getFullYear();
+    const woId = nextSequentialId(`WO-${year}-`, 4, workOrders, 1);
+    const bookingId = `BK-${woId}`;
+    const todayStr = new Date().toISOString().substring(0, 10);
+    const finalNotes = String(notes !== undefined ? notes : (ticket.notes || '')).trim();
+
+    // 1. Add corresponding Work Order card to Maintenance > For Maintenance ('Queued / Inspection')
+    const newWO = {
+      id: woId,
+      vehicleId: targetVehicle?.id || ticket.vehicleId || 'VEH-001',
+      vehicleCode: targetVehicle?.code || ticket.vehicleCode,
+      plateNo: targetVehicle?.plateNo || ticket.plateNo || ticket.vehicleCode,
+      type: ticket.title,
+      category: 'Corrective Repair',
+      priority: ticket.priority || 'MEDIUM',
+      assignedMechanic: resolvedMechanic,
+      facility: 'COTELCO Motorpool & Diagnostic Bay',
+      description: finalNotes || `${ticket.title} (Raised by ${ticket.mechanic})`,
+      checklistItems: [
+        {
+          id: `CHK-${woId}-0`,
+          label: ticket.title,
+          done: false
+        }
+      ],
+      status: 'In Shop',
+      currentStage: 'Queued / Inspection',
+      isUnscheduled: false,
+      scheduledDate: date,
+      dateReported: ticket.dateRaised || todayStr,
+      targetCompletion: date,
+      incurredCost: 0,
+      stages: [],
+      sourceTicketId: ticket.id
+    };
+    setWorkOrders(prev => [newWO, ...prev]);
+
+    // 2. Add scheduled Maintenance event to Calendar (appears across Day, 3-Day, Week, Month & Agenda)
+    const newBooking = {
+      id: bookingId,
+      vehicleId: newWO.vehicleId,
+      vehicleCode: newWO.vehicleCode,
+      plateNo: newWO.plateNo,
+      driver: resolvedMechanic,
+      avatar: targetVehicle ? getVehicleImage(targetVehicle) : '',
+      type: 'MAINTENANCE',
+      title: ticket.title,
+      category: 'Mechanic Ticket',
+      date,
+      deadline: date,
+      startHour,
+      endHour,
+      startTime,
+      endTime,
+      branchId: targetBranch?.id || targetVehicle?.branchId || 'BR-KID',
+      branch: targetBranch?.municipality || ticket.branch || 'Station Motorpool',
+      destination: 'COTELCO Motorpool & Diagnostic Bay',
+      purpose: `${finalNotes ? `${finalNotes} · ` : ''}From Mechanic Ticket ${ticket.id} (${woId})`,
+      status: 'Scheduled',
+      sourceTicketId: ticket.id,
+      workOrderId: woId
+    };
+    setBookings(prev => [newBooking, ...prev]);
+
+    // 3. Move Ticket from Pending -> Scheduled tab with permanent scheduled date/time record
+    setMechanicTickets(prev =>
+      prev.map(t =>
+        t.id === ticketId
+          ? {
+              ...t,
+              status: 'SCHEDULED',
+              scheduledDate: date,
+              scheduledStartTime: startTime,
+              scheduledEndTime: endTime,
+              assignedMechanic: resolvedMechanic,
+              notes: finalNotes,
+              bookingId,
+              workOrderId: woId
+            }
+          : t
+      )
+    );
+
+    logAuditEvent(
+      'Mechanic Ticket Scheduled',
+      'MAINTENANCE',
+      `Scheduled ticket ${ticket.id} (${newWO.plateNo || newWO.vehicleCode}: "${ticket.title}") for ${date} ${startTime}–${endTime}. Synced to Calendar (${bookingId}) and Maintenance queue (${woId}).`
+    );
+
+    pushNotification({
+      type: 'MAINTENANCE',
+      severity: ticket.priority === 'HIGH' ? 'CRITICAL' : 'INFO',
+      title: `${newWO.plateNo || newWO.vehicleCode} · Ticket Scheduled`,
+      message: `${ticket.title} scheduled for ${date} (${startTime}–${endTime}) · ${resolvedMechanic.split(' (')[0].trim()}.`,
+      targetTab: 'maintenance',
+      targetEntityType: 'WORK_ORDER',
+      targetEntityId: woId,
+      recipientRole: 'ALL',
+      recipientName: resolvedMechanic
+    });
+
+    return { ticketId, booking: newBooking, workOrder: newWO };
+  };
+
   const resetToFactoryDefaults = () => {
     if (confirm('Restore Fleet Management System to official demonstration defaults?\n\nThis will reset all vehicles, branches, work orders, receipts, bookings, drivers, editables, and audit logs.')) {
       setEditables(DEFAULT_EDITABLES);
@@ -2432,11 +2667,13 @@ export const FleetProvider = ({ children }) => {
       setBookings(DEFAULT_BOOKINGS);
       setDrivers(DEFAULT_DRIVERS);
       setTripLogs(DEFAULT_TRIP_LOGS);
+      setMechanicTickets(DEFAULT_MECHANIC_TICKETS);
       setStoredNotifications([]);
       setNotificationState({ readIds: [], dismissedIds: [] });
       setSettings({
         seniorMode: false,
         highContrast: false,
+        themeMode: 'system',
         currentRole: 'DIRECTOR',
         currentMechanic: DEFAULT_EDITABLES.mechanics[0],
         currentDriver: DEFAULT_DRIVERS[0]?.id || ''
@@ -2494,6 +2731,7 @@ export const FleetProvider = ({ children }) => {
       setActiveWoToComplete,
       toggleSeniorMode,
       toggleHighContrast,
+      setThemeMode,
       setRole,
       setCurrentMechanic,
       setCurrentDriver,
@@ -2501,6 +2739,9 @@ export const FleetProvider = ({ children }) => {
       driverVehicles,
       driverTripLogs,
       tripLogs,
+      mechanicTickets,
+      addMechanicTicket,
+      scheduleMechanicTicket,
       tripDraft,
       setTripDraft,
       addTripLog,

@@ -459,39 +459,35 @@ export const MaintenanceHub = () => {
         onClick={() => openDrawer(wo)}
         style={{
           background: 'var(--bg-surface)',
-          border: '1px solid var(--border-light)',
-          borderRadius: '12px',
-          padding: '0.95rem 1rem',
+          border: '1px solid var(--border-hairline)',
+          borderRadius: '18px',
+          padding: '1rem 1.05rem',
           cursor: 'pointer',
-          boxShadow: 'var(--shadow-sm)',
-          transition: 'border-color 0.15s ease'
+          boxShadow: 'var(--shadow-card)',
+          transition: 'box-shadow 0.15s ease'
         }}
       >
-        {/* Top Row: Small Vehicle Thumbnail + Code Pill + Plate Pill */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+        {/* Top Row: Small Vehicle Thumbnail + Plate + Code Pill */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
             <img
               src={getVehicleImage(v || { code: wo.vehicleCode })}
               alt={wo.vehicleCode}
               style={{
-                width: '44px',
-                height: '32px',
-                borderRadius: '7px',
+                width: '42px',
+                height: '30px',
+                borderRadius: '8px',
                 objectFit: 'cover',
-                border: '1px solid var(--border-light)',
                 background: 'var(--bg-surface-subtle)',
                 flexShrink: 0
               }}
             />
             <span
               style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
+                fontSize: '0.82rem',
+                fontWeight: 600,
                 color: 'var(--text-main)',
-                background: 'var(--bg-surface-subtle)',
-                border: '1px solid var(--border-light)',
-                borderRadius: '6px',
-                padding: '2px 8px'
+                fontVariantNumeric: 'tabular-nums'
               }}
             >
               {wo.plateNo || v?.plateNo || wo.vehicleCode}
@@ -500,12 +496,11 @@ export const MaintenanceHub = () => {
           <span
             className="mono"
             style={{
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              color: 'var(--text-secondary)',
+              fontSize: '0.72rem',
+              fontWeight: 500,
+              color: 'var(--text-muted)',
               background: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-light)',
-              borderRadius: '6px',
+              borderRadius: '999px',
               padding: '2px 8px',
               flexShrink: 0
             }}
@@ -515,10 +510,10 @@ export const MaintenanceHub = () => {
         </div>
 
         {/* Service Title & Subtitle */}
-        <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)', lineHeight: 1.3 }}>
+        <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-main)', lineHeight: 1.3 }}>
           {wo.type}
         </div>
-        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '2px', marginBottom: columnType === 'forMaint' ? '0.55rem' : '0.75rem' }}>
+        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px', marginBottom: columnType === 'forMaint' ? '0.55rem' : '0.7rem' }}>
           {wo.category || 'Maintenance Service'} &bull;{' '}
           {wo.assignedMechanic ? shortPerson(wo.assignedMechanic) : 'Unassigned'}
         </div>
@@ -529,27 +524,26 @@ export const MaintenanceHub = () => {
           const schedStart = wo.scheduledDate || wo.targetCompletion;
           const schedEnd = wo.targetCompletion && wo.targetCompletion > schedStart ? wo.targetCompletion : null;
           return (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.45rem',
-                flexWrap: 'wrap',
-                padding: '0.42rem 0.6rem',
-                borderRadius: '8px',
-                marginBottom: '0.7rem',
-                background: scheduled ? '#EFF6FF' : '#FFFBEB',
-                border: scheduled ? '1px solid #BFDBFE' : '1px solid #FDE68A',
-                fontSize: '0.72rem'
-              }}
-            >
-              <span style={{ fontWeight: 800, color: scheduled ? '#1D4ED8' : '#B45309', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.45rem',
+                  flexWrap: 'wrap',
+                  padding: '0.45rem 0.7rem',
+                  borderRadius: '12px',
+                  marginBottom: '0.7rem',
+                  background: scheduled ? 'var(--info-bg)' : 'var(--warn-bg)',
+                  fontSize: '0.74rem'
+                }}
+              >
+              <span style={{ fontWeight: 500, color: scheduled ? 'var(--info-text)' : 'var(--warn-text)', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                 <CalendarDays size={12} />
                 {scheduled ? 'Scheduled · Awaiting Confirmation' : 'Unscheduled · Needs Date & Mechanic'}
               </span>
               {scheduled && schedStart && (
-                <span className="mono" style={{ fontSize: '0.7rem', fontWeight: 700, color: '#1E40AF' }}>
+                <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--info-text)' }}>
                   {schedEnd ? `${schedStart} → ${schedEnd}` : schedStart}
                 </span>
               )}
@@ -558,23 +552,22 @@ export const MaintenanceHub = () => {
         })()}
 
         {/* Checklist Progress */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.04em', color: 'var(--text-tertiary)', marginBottom: '0.35rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.733rem', fontWeight: 500, letterSpacing: '0.05em', color: 'var(--text-muted)', marginBottom: '0.32rem' }}>
           <span>CHECKLIST TASKS</span>
           <span className="mono">{doneCount}/{totalCount} DONE</span>
         </div>
         <div style={{
-          height: '5px',
+          height: '4px',
           width: '100%',
-          background: 'var(--bg-surface-subtle)',
+          background: 'var(--track-bg)',
           borderRadius: '999px',
           overflow: 'hidden',
-          border: '1px solid var(--border-light)',
-          marginBottom: '0.75rem'
+          marginBottom: '0.7rem'
         }}>
           <div style={{
             height: '100%',
             width: `${pct}%`,
-            background: isDoneCol ? '#16A34A' : '#475569',
+            background: isDoneCol ? 'var(--ok-dot)' : 'var(--cta-bg)',
             borderRadius: '999px',
             transition: 'width 0.2s ease'
           }} />
@@ -584,23 +577,22 @@ export const MaintenanceHub = () => {
         {isDoneCol && (wo.mechanicNote || wo.description || wo.nextIntervalKm || wo.nextTargetDate) && (
           <div style={{
             background: 'var(--bg-surface-subtle)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '8px',
-            padding: '0.55rem 0.7rem',
+            borderRadius: '12px',
+            padding: '0.55rem 0.75rem',
             marginBottom: '0.7rem',
             fontSize: '0.76rem',
             color: 'var(--text-secondary)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '0.25rem'
+            gap: '0.2rem'
           }}>
             {(wo.mechanicNote || wo.description) && (
-              <div style={{ color: 'var(--text-main)', fontWeight: 600, lineHeight: 1.35 }}>
+              <div style={{ color: 'var(--text-main)', fontWeight: 500, lineHeight: 1.35 }}>
                 &ldquo;{wo.mechanicNote || wo.description}&rdquo;
               </div>
             )}
             {(wo.nextIntervalKm || wo.nextTargetDate) && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-muted)' }}>
                 {wo.nextIntervalKm && <span className="mono">Next: +{Number(wo.nextIntervalKm).toLocaleString()} km</span>}
                 {wo.nextTargetDate && <span className="mono">&bull; Due: {wo.nextTargetDate}</span>}
               </div>
@@ -609,12 +601,12 @@ export const MaintenanceHub = () => {
         )}
 
         {/* Card Action Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', paddingTop: '0.65rem', borderTop: '1px solid var(--border-light)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', paddingTop: '0.7rem', borderTop: '1px solid var(--divider-inner)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
             <button
               type="button"
               className="btn btn-sm btn-outline"
-              style={{ minHeight: '30px', padding: '0.2rem 0.65rem', fontSize: '0.74rem', borderRadius: '7px' }}
+              style={{ minHeight: '30px', padding: '0 0.75rem', fontSize: '0.76rem' }}
               onClick={(e) => handleOpenVehicleProfile(e, wo.vehicleCode)}
               title={`View ${wo.vehicleCode} profile & details`}
             >
@@ -628,9 +620,8 @@ export const MaintenanceHub = () => {
                   minHeight: '30px',
                   width: '30px',
                   padding: 0,
-                  borderRadius: '7px',
-                  color: '#DC2626',
-                  borderColor: '#FECACA',
+                  background: 'var(--bad-bg)',
+                  color: 'var(--bad-text)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center'
@@ -714,27 +705,29 @@ export const MaintenanceHub = () => {
   return (
     <div className="page">
       {/* Zone 2: Toolbar */}
-      <div className="page-toolbar">
-        <div>
+      <div className="page-toolbar maint-mobile-toolbar">
+        <div className="maint-toolbar-heading">
           <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>Maintenance Workflow</strong>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginLeft: '0.6rem' }}>
+          <span className="maint-toolbar-subtitle" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginLeft: '0.6rem' }}>
             Click cards to view checklists or update tasks. Cards move automatically.
           </span>
         </div>
 
         <span className="spacer" />
 
-        <select
-          className="form-select toolbar-select"
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          aria-label="Filter by branch"
-        >
-          <option value="ALL">All branches</option>
-          {branches.map(b => (
-            <option key={b.id} value={b.id}>{b.municipality}</option>
-          ))}
-        </select>
+        <div className="toolbar-filters-strip no-scrollbar">
+          <select
+            className="form-select toolbar-select"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            aria-label="Filter by branch"
+          >
+            <option value="ALL">All branches</option>
+            {branches.map(b => (
+              <option key={b.id} value={b.id}>{b.municipality}</option>
+            ))}
+          </select>
+        </div>
 
         {!isMechanic && (
           <button
@@ -762,7 +755,7 @@ export const MaintenanceHub = () => {
             {
               key: 'forMaint',
               title: 'For Maintenance',
-              icon: <Clock size={16} color="#D97706" />,
+              icon: <Clock size={15} color="#F59E0B" />,
               items: columns.forMaint,
               totalCount: columns.forMaintAll.length,
               emptyText: 'No vehicles queued for maintenance'
@@ -770,7 +763,7 @@ export const MaintenanceHub = () => {
             {
               key: 'inMaint',
               title: 'Under Maintenance',
-              icon: <Wrench size={16} color="var(--text-secondary)" />,
+              icon: <Wrench size={15} color="var(--text-secondary)" />,
               items: columns.inMaint,
               totalCount: columns.inMaint.length,
               emptyText: 'No vehicles actively under maintenance'
@@ -778,7 +771,7 @@ export const MaintenanceHub = () => {
             {
               key: 'done',
               title: 'Done',
-              icon: <CheckCircle2 size={16} color="#16A34A" />,
+              icon: <CheckCircle2 size={15} color="#10B981" />,
               items: columns.done,
               totalCount: columns.done.length,
               emptyText: 'No completed vehicles awaiting reports'
@@ -789,10 +782,10 @@ export const MaintenanceHub = () => {
               <div
                 key={col.key}
                 style={{
-                  background: 'var(--bg-surface-subtle)',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: '14px',
-                  padding: '0.9rem',
+                  background: 'var(--bg-kanban-col)',
+                  border: 'none',
+                  borderRadius: '22px',
+                  padding: '0.85rem',
                   minHeight: isCollapsed ? 'auto' : '380px'
                 }}
               >

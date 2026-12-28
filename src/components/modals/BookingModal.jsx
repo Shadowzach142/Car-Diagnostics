@@ -126,7 +126,7 @@ export const BookingModal = () => {
 
   return (
     <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: entryMode === 'schedule' ? '520px' : '460px' }}>
+      <div className="modal-box mobile-form-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: entryMode === 'schedule' ? '520px' : '460px' }}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <CalendarDays size={19} />
@@ -217,9 +217,10 @@ export const BookingModal = () => {
 
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Schedule Type</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem' }}>
+                  <div className="mobile-seg-track" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem' }}>
                     <button
                       type="button"
+                      className={`mobile-seg-btn${scheduleType === 'MAINTENANCE' ? ' is-active' : ''}`}
                       onClick={() => setScheduleType('MAINTENANCE')}
                       style={{
                         padding: '0.48rem 0.6rem',
@@ -240,6 +241,7 @@ export const BookingModal = () => {
                     </button>
                     <button
                       type="button"
+                      className={`mobile-seg-btn${scheduleType === 'DISPATCH' ? ' is-active' : ''}`}
                       onClick={() => setScheduleType('DISPATCH')}
                       style={{
                         padding: '0.48rem 0.6rem',
@@ -284,7 +286,7 @@ export const BookingModal = () => {
             />
 
             {entryMode === 'schedule' && (
-              <div className="responsive-grid-2" style={{ gap: '0.75rem' }}>
+              <div className="responsive-grid-2 mobile-pair-grid" style={{ gap: '0.75rem' }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label">Start Time</label>
                   <input

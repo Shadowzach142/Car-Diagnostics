@@ -200,7 +200,7 @@ export const AddVehicleModal = () => {
       <div className="modal-box" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-box-header">
           <div className="modal-box-title">
-            <Plus size={20} color="#D4ED31" />
+            <Plus size={19} color="var(--text-main)" />
             <span>Register Company Vehicle</span>
           </div>
           <button
@@ -215,416 +215,405 @@ export const AddVehicleModal = () => {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
           <div className="modal-box-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+            <div className="modal-bento-stack">
             {/* Notice banner clarifying company fleet pool status */}
             <div style={{
-              background: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
-              padding: '0.65rem 0.85rem',
-              borderRadius: 'var(--radius-sm)',
-              marginBottom: '1.15rem',
+              background: 'var(--ok-bg)',
+              padding: '0.75rem 1rem',
+              borderRadius: '14px',
               fontSize: '0.82rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.5rem',
-              color: 'var(--text-secondary)'
+              gap: '0.6rem',
+              color: 'var(--ok-text)'
             }}>
-              <ShieldCheck size={18} color="#16A34A" style={{ flexShrink: 0 }} />
+              <ShieldCheck size={18} color="var(--ok-dot)" style={{ flexShrink: 0 }} />
               <span>
                 <strong>COTELCO Company Fleet Asset:</strong> Vehicles are shared utility pool resources assigned to a branch motor pool. Linemen and drivers are dispatched dynamically per work order or trip schedule.
               </span>
             </div>
 
-            {/* 1. Vehicle Photo Upload / Preset Section */}
-            <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <ImageIcon size={15} /> Vehicle Photo:
-              </label>
+            {/* Vehicle Photo Upload / Preset Section */}
+            <div className="modal-bento-section">
+              <div className="form-group">
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
+                  <ImageIcon size={15} /> Vehicle Photo
+                </label>
 
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                {/* Photo Preview Box */}
-                <div style={{
-                  width: '120px',
-                  height: '80px',
-                  borderRadius: 'var(--radius-sm)',
-                  overflow: 'hidden',
-                  background: 'var(--bg-hover)',
-                  border: '1.5px solid var(--border-medium)',
-                  position: 'relative',
-                  flexShrink: 0
-                }}>
-                  {image ? (
-                    <img
-                      src={image}
-                      alt="Vehicle preview"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-                      <ImageIcon size={24} />
-                    </div>
-                  )}
-                </div>
-
-                {/* Upload & URL Controls */}
-                <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <label className="btn btn-sm btn-outline" style={{ cursor: 'pointer', margin: 0 }}>
-                      <Upload size={14} /> Upload photo
-                      <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                        onChange={handleFileUpload}
-                        style={{ display: 'none' }}
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {/* Photo Preview Box */}
+                  <div style={{
+                    width: '120px',
+                    height: '80px',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-subtle)',
+                    position: 'relative',
+                    flexShrink: 0
+                  }}>
+                    {image ? (
+                      <img
+                        src={image}
+                        alt="Vehicle preview"
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
-                    </label>
-
-                    {image && (
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline"
-                        onClick={() => {
-                          setImage('');
-                          setImageUrlInput('');
-                          setImageError('');
-                        }}
-                        style={{ color: 'var(--bad-text)' }}
-                      >
-                        Remove
-                      </button>
+                    ) : (
+                      <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+                        <ImageIcon size={24} />
+                      </div>
                     )}
-
-                    <span style={{ fontSize: '0.72rem', color: imageError ? 'var(--bad-text)' : 'var(--text-muted)', fontWeight: imageError ? 600 : 400 }}>
-                      {imageError || 'JPG, PNG, WEBP (max 2 MB)'}
-                    </span>
                   </div>
 
-                  <input
-                    type="text"
-                    className="form-input"
-                    style={{
-                      minHeight: '34px',
-                      fontSize: '0.8rem',
-                      ...(imageError && imageUrlInput.trim() ? { borderColor: '#DC2626' } : {})
-                    }}
-                    placeholder="Or paste https:// image link or /vehicles/... path"
-                    value={imageUrlInput}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setImageUrlInput(val);
-                      const trimmed = val.trim();
-                      if (!trimmed) {
-                        setImageError('');
-                        setImage(DEFAULT_VEHICLE_IMAGES[classification] || DEFAULT_VEHICLE_IMAGES.default);
-                      } else if (isSafeVehicleImageUrl(trimmed)) {
-                        setImageError('');
-                        setImage(trimmed);
-                      } else {
-                        setImageError('Only https:// URLs or /vehicles/... paths are allowed.');
-                      }
-                    }}
-                  />
+                  {/* Upload & URL Controls */}
+                  <div style={{ flex: 1, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <label className="btn btn-sm btn-outline" style={{ cursor: 'pointer', margin: 0, background: 'var(--bg-surface)' }}>
+                        <Upload size={14} /> Upload photo
+                        <input
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                          onChange={handleFileUpload}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+
+                      {image && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          onClick={() => {
+                            setImage('');
+                            setImageUrlInput('');
+                            setImageError('');
+                          }}
+                          style={{ color: 'var(--bad-text)', background: 'var(--bad-bg)' }}
+                        >
+                          Remove
+                        </button>
+                      )}
+
+                      <span style={{ fontSize: '0.72rem', color: imageError ? 'var(--bad-text)' : 'var(--text-muted)', fontWeight: imageError ? 600 : 400 }}>
+                        {imageError || 'JPG, PNG, WEBP (max 2 MB)'}
+                      </span>
+                    </div>
+
+                    <input
+                      type="text"
+                      className="form-input"
+                      style={{
+                        minHeight: '34px',
+                        fontSize: '0.8rem',
+                        ...(imageError && imageUrlInput.trim() ? { borderColor: '#DC2626' } : {})
+                      }}
+                      placeholder="Or paste https:// image link or /vehicles/... path"
+                      value={imageUrlInput}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setImageUrlInput(val);
+                        const trimmed = val.trim();
+                        if (!trimmed) {
+                          setImageError('');
+                          setImage(DEFAULT_VEHICLE_IMAGES[classification] || DEFAULT_VEHICLE_IMAGES.default);
+                        } else if (isSafeVehicleImageUrl(trimmed)) {
+                          setImageError('');
+                          setImage(trimmed);
+                        } else {
+                          setImageError('Only https:// URLs or /vehicles/... paths are allowed.');
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Section Divider: Basic Specifications */}
-            <div style={{
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              color: 'var(--text-muted)',
-              borderBottom: '1px solid var(--border-subtle)',
-              paddingBottom: '0.35rem',
-              marginBottom: '0.85rem'
-            }}>
-              1. Basic Identity &amp; Classification
-            </div>
-
-            {/* Core Specs Grid */}
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Plate Number: *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. NDI-7788"
-                  value={plateNo}
-                  onChange={(e) => setPlateNo(e.target.value)}
-                  required
-                />
+            {/* Section 1: Basic Identity & Classification */}
+            <div className="modal-bento-section">
+              <div className="modal-bento-section-head">
+                <span className="modal-bento-step-num">1</span>
+                <span className="modal-bento-section-title">Basic Identity &amp; Classification</span>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Fleet Code: *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. FLT-PU-07"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Plate Number: *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. NDI-7788"
+                      value={plateNo}
+                      onChange={(e) => setPlateNo(e.target.value)}
+                      required
+                    />
+                  </div>
 
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Make &amp; Model: *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. Toyota Hilux 4x4 Single Cab"
-                  value={makeModel}
-                  onChange={(e) => setMakeModel(e.target.value)}
-                  required
-                />
-              </div>
+                  <div className="form-group">
+                    <label className="form-label">Fleet Code: *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. FLT-PU-07"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
 
-              <div className="form-group">
-                <label className="form-label">Year: *</label>
-                <input
-                  type="number"
-                  className="form-input"
-                  min="2010"
-                  max="2027"
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Make &amp; Model: *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Toyota Hilux 4x4 Single Cab"
+                      value={makeModel}
+                      onChange={(e) => setMakeModel(e.target.value)}
+                      required
+                    />
+                  </div>
 
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div className="form-group">
-                <label className="form-label">Classification: *</label>
-                <select
-                  className="form-select"
-                  value={classification}
-                  onChange={(e) => handleClassificationChange(e.target.value)}
-                  required
-                >
-                  {vehicleClassifications.map(cls => (
-                    <option key={cls} value={cls}>{cls}</option>
-                  ))}
-                </select>
-              </div>
+                  <div className="form-group">
+                    <label className="form-label">Year: *</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      min="2010"
+                      max="2027"
+                      value={year}
+                      onChange={(e) => setYear(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
 
-              <div className="form-group">
-                <label className="form-label">Branch Station: *</label>
-                <select
-                  className="form-select"
-                  value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
-                  required
-                >
-                  {branches.map(b => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
-                  ))}
-                </select>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Classification: *</label>
+                    <select
+                      className="form-select"
+                      value={classification}
+                      onChange={(e) => handleClassificationChange(e.target.value)}
+                      required
+                    >
+                      {vehicleClassifications.map(cls => (
+                        <option key={cls} value={cls}>{cls}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Branch Station: *</label>
+                    <select
+                      className="form-select"
+                      value={branchId}
+                      onChange={(e) => setBranchId(e.target.value)}
+                      required
+                    >
+                      {branches.map(b => (
+                        <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Section Divider: Acquisition & Purchase Record */}
-            <div style={{
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              color: 'var(--text-muted)',
-              borderBottom: '1px solid var(--border-subtle)',
-              paddingBottom: '0.35rem',
-              marginBottom: '0.85rem'
-            }}>
-              2. Acquisition &amp; Commercial Purchase Record
-            </div>
-
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Calendar size={13} /> Date Bought / Acquired: *
-                </label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={acquisitionDate}
-                  onChange={(e) => setAcquisitionDate(e.target.value)}
-                  required
-                />
+            {/* Section 2: Acquisition & Commercial Purchase Record */}
+            <div className="modal-bento-section">
+              <div className="modal-bento-section-head">
+                <span className="modal-bento-step-num">2</span>
+                <span className="modal-bento-section-title">Acquisition &amp; Commercial Purchase Record</span>
               </div>
 
-              <div className="form-group">
-                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <Receipt size={13} /> Purchase Cost (₱ PHP): *
-                </label>
-                <input
-                  type="number"
-                  className="form-input"
-                  min="50000"
-                  step="25000"
-                  value={cost}
-                  onChange={(e) => setCost(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Calendar size={13} /> Date Bought / Acquired: *
+                    </label>
+                    <input
+                      type="date"
+                      className="form-input"
+                      value={acquisitionDate}
+                      onChange={(e) => setAcquisitionDate(e.target.value)}
+                      required
+                    />
+                  </div>
 
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Supplier / Dealership / Vendor:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. Toyota Davao City Inc. / Isuzu Cotabato"
-                  value={supplier}
-                  onChange={(e) => setSupplier(e.target.value)}
-                />
-              </div>
+                  <div className="form-group">
+                    <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Receipt size={13} /> Purchase Cost (₱ PHP): *
+                    </label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      min="50000"
+                      step="25000"
+                      value={cost}
+                      onChange={(e) => setCost(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
 
-              <div className="form-group">
-                <label className="form-label">LTO Official Receipt / CR No.:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. CR-992104-A"
-                  value={orCrNo}
-                  onChange={(e) => setOrCrNo(e.target.value)}
-                />
-              </div>
-            </div>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Supplier / Dealership / Vendor:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Toyota Davao City Inc. / Isuzu Cotabato"
+                      value={supplier}
+                      onChange={(e) => setSupplier(e.target.value)}
+                    />
+                  </div>
 
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div className="form-group">
-                <label className="form-label">COTELCO Property / Asset Tag No.:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. COTELCO-FA-2024-055"
-                  value={assetTag}
-                  onChange={(e) => setAssetTag(e.target.value)}
-                />
-              </div>
+                  <div className="form-group">
+                    <label className="form-label">LTO Official Receipt / CR No.:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. CR-992104-A"
+                      value={orCrNo}
+                      onChange={(e) => setOrCrNo(e.target.value)}
+                    />
+                  </div>
+                </div>
 
-              <div className="form-group">
-                <label className="form-label">Warranty / Policy Coverage:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. 3 Years / 100,000 km Fleet Assurance"
-                  value={warrantyPolicy}
-                  onChange={(e) => setWarrantyPolicy(e.target.value)}
-                />
-              </div>
-            </div>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">COTELCO Property / Asset Tag No.:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. COTELCO-FA-2024-055"
+                      value={assetTag}
+                      onChange={(e) => setAssetTag(e.target.value)}
+                    />
+                  </div>
 
-            {/* Insurance & LTO Registration Validity (3-Year Default Calendar Inputs) */}
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Insurance Date Acquired:</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={insuranceAcquiredDate}
-                  onChange={(e) => setInsuranceAcquiredDate(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Insurance Date of Expiration:</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={insuranceExpiryDate}
-                  onChange={(e) => setInsuranceExpiryDate(e.target.value)}
-                />
-              </div>
-            </div>
+                  <div className="form-group">
+                    <label className="form-label">Warranty / Policy Coverage:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. 3 Years / 100,000 km Fleet Assurance"
+                      value={warrantyPolicy}
+                      onChange={(e) => setWarrantyPolicy(e.target.value)}
+                    />
+                  </div>
+                </div>
 
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '1.25rem' }}>
-              <div className="form-group">
-                <label className="form-label">LTO Registration Acquired:</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={registrationAcquiredDate}
-                  onChange={(e) => setRegistrationAcquiredDate(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">LTO Registration Expiration:</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={registrationExpiryDate}
-                  onChange={(e) => setRegistrationExpiryDate(e.target.value)}
-                />
+                {/* Insurance & LTO Registration Validity (3-Year Default Calendar Inputs) */}
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Insurance Date Acquired:</label>
+                    <input
+                      type="date"
+                      className="form-input"
+                      value={insuranceAcquiredDate}
+                      onChange={(e) => setInsuranceAcquiredDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Insurance Date of Expiration:</label>
+                    <input
+                      type="date"
+                      className="form-input"
+                      value={insuranceExpiryDate}
+                      onChange={(e) => setInsuranceExpiryDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">LTO Registration Acquired:</label>
+                    <input
+                      type="date"
+                      className="form-input"
+                      value={registrationAcquiredDate}
+                      onChange={(e) => setRegistrationAcquiredDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">LTO Registration Expiration:</label>
+                    <input
+                      type="date"
+                      className="form-input"
+                      value={registrationExpiryDate}
+                      onChange={(e) => setRegistrationExpiryDate(e.target.value)}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Section Divider: Engineering & Custody Pool */}
-            <div style={{
-              fontSize: '0.82rem',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              color: 'var(--text-muted)',
-              borderBottom: '1px solid var(--border-subtle)',
-              paddingBottom: '0.35rem',
-              marginBottom: '0.85rem'
-            }}>
-              3. Engineering Specs &amp; Motor Pool Placement
+            {/* Section 3: Engineering Specs & Motor Pool Placement */}
+            <div className="modal-bento-section">
+              <div className="modal-bento-section-head">
+                <span className="modal-bento-step-num">3</span>
+                <span className="modal-bento-section-title">Engineering Specs &amp; Motor Pool Placement</span>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Custodian Department / Pool:</label>
+                    <select
+                      className="form-select"
+                      value={custodianDepartment}
+                      onChange={(e) => setCustodianDepartment(e.target.value)}
+                    >
+                      {custodianDepartments.map(dept => (
+                        <option key={dept} value={dept}>{dept}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Fuel Type:</label>
+                    <select
+                      className="form-select"
+                      value={fuelType}
+                      onChange={(e) => setFuelType(e.target.value)}
+                    >
+                      <option value="Diesel">Diesel (Euro 4 / Euro 5)</option>
+                      <option value="Gasoline">Gasoline (Unleaded)</option>
+                      <option value="Electric">Electric / EV</option>
+                      <option value="Hybrid">Diesel/Electric Hybrid</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="responsive-grid-2" style={{ gap: '0.85rem' }}>
+                  <div className="form-group">
+                    <label className="form-label">Chassis / VIN Number:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. JALFTR34K-7001842"
+                      value={vin}
+                      onChange={(e) => setVin(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Engine Serial Number:</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. 6HK1-592811"
+                      value={engineNo}
+                      onChange={(e) => setEngineNo(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-
-            <div className="responsive-grid-2" style={{ gap: '0.75rem', marginBottom: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Custodian Department / Pool:</label>
-                <select
-                  className="form-select"
-                  value={custodianDepartment}
-                  onChange={(e) => setCustodianDepartment(e.target.value)}
-                >
-                  {custodianDepartments.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Fuel Type:</label>
-                <select
-                  className="form-select"
-                  value={fuelType}
-                  onChange={(e) => setFuelType(e.target.value)}
-                >
-                  <option value="Diesel">Diesel (Euro 4 / Euro 5)</option>
-                  <option value="Gasoline">Gasoline (Unleaded)</option>
-                  <option value="Electric">Electric / EV</option>
-                  <option value="Hybrid">Diesel/Electric Hybrid</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="responsive-grid-2" style={{ gap: '0.75rem' }}>
-              <div className="form-group">
-                <label className="form-label">Chassis / VIN Number:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. JALFTR34K-7001842"
-                  value={vin}
-                  onChange={(e) => setVin(e.target.value)}
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label">Engine Serial Number:</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  placeholder="e.g. 6HK1-592811"
-                  value={engineNo}
-                  onChange={(e) => setEngineNo(e.target.value)}
-                />
-              </div>
             </div>
           </div>
 

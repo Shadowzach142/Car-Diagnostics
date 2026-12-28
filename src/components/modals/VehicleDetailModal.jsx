@@ -74,27 +74,28 @@ const getInitials = (name) =>
 const ValidityBadge = ({ state }) => {
   const styles =
     state.tone === 'expired'
-      ? { bg: '#FEF2F2', border: '#FECACA', color: '#DC2626' }
+      ? { bg: 'var(--bad-bg)', dot: 'var(--bad-dot)', color: 'var(--bad-text)', text: 'Expired' }
       : state.tone === 'expiring'
-      ? { bg: '#FFFBEB', border: '#FDE68A', color: '#B45309' }
-      : { bg: '#ECFDF5', border: '#A7F3D0', color: '#059669' };
+      ? { bg: 'var(--warn-bg)', dot: 'var(--warn-dot)', color: 'var(--warn-text)', text: 'Expiring Soon' }
+      : { bg: 'var(--ok-bg)', dot: 'var(--ok-dot)', color: 'var(--ok-text)', text: 'Valid' };
 
   return (
     <span
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        padding: '0.18rem 0.5rem',
-        borderRadius: '5px',
-        fontSize: '0.66rem',
-        fontWeight: 800,
-        letterSpacing: '0.04em',
+        gap: '0.35rem',
+        padding: '3px 9px',
+        borderRadius: '999px',
+        fontSize: '0.73rem',
+        fontWeight: 500,
         background: styles.bg,
-        border: `1px solid ${styles.border}`,
-        color: styles.color
+        color: styles.color,
+        fontVariantNumeric: 'tabular-nums'
       }}
     >
-      {state.label}
+      <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: styles.dot, flexShrink: 0 }} aria-hidden="true" />
+      {styles.text}
     </span>
   );
 };
@@ -178,12 +179,12 @@ export const VehicleDetailModal = () => {
         bucketCapacity: specs.bucketCapacity || 'Standard Payload',
         dielectricRating: specs.dielectricRating || 'Standard Commercial'
       });
-      setIsEditing(false);
+      setIsEditing(Boolean(selectedVehicle?._autoEdit && isDirector));
       setPhotoError('');
-      setActiveProfileTab('overview');
+      setActiveProfileTab(selectedVehicle?._initialTab || 'overview');
       setSelectedArchiveMonth(null);
     }
-  }, [vehicle?.id, modalType]);
+  }, [vehicle?.id, modalType, selectedVehicle?._initialTab, selectedVehicle?._autoEdit, isDirector]);
 
   // Build Car Trip History Logs (from Driver "Log a Trip")
   const vehicleTripLogs = useMemo(() => {
@@ -556,9 +557,9 @@ export const VehicleDetailModal = () => {
 
   const specCardStyle = {
     background: 'var(--bg-surface-subtle)',
-    border: '1px solid var(--border-light)',
-    borderRadius: '10px',
-    padding: '0.75rem 0.9rem',
+    border: 'none',
+    borderRadius: '14px',
+    padding: '0.95rem 1.05rem',
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'space-between',
@@ -566,22 +567,22 @@ export const VehicleDetailModal = () => {
   };
 
   const labelStyle = {
-    fontSize: '0.64rem',
-    fontWeight: 700,
+    fontSize: '0.68rem',
+    fontWeight: 500,
     textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-    color: 'var(--text-tertiary)'
+    letterSpacing: '0.05em',
+    color: 'var(--text-muted)'
   };
 
   const valueStyle = {
-    fontSize: '0.92rem',
-    fontWeight: 700,
+    fontSize: '0.9rem',
+    fontWeight: 600,
     color: 'var(--text-main)'
   };
 
   const renderSpecBox = ({ key, label, display, type = 'text', mono = false }) => (
-    <div key={key} style={specCardStyle}>
-      <span style={labelStyle}>{label}</span>
+    <div key={key} className="vdm-spec-tile" style={specCardStyle}>
+      <span className="vdm-spec-label" style={labelStyle}>{label}</span>
       {isEditing ? (
         type === 'branch-select' ? (
           <select
@@ -604,7 +605,7 @@ export const VehicleDetailModal = () => {
           />
         )
       ) : (
-        <strong className={mono ? 'mono' : ''} style={valueStyle}>
+        <strong className={`vdm-spec-val ${mono ? 'mono' : ''}`} style={valueStyle}>
           {display || 'N/A'}
         </strong>
       )}
@@ -621,13 +622,14 @@ export const VehicleDetailModal = () => {
 
   return (
     <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" style={{ maxWidth: '820px', borderRadius: '16px' }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-box" style={{ maxWidth: '840px', borderRadius: '22px' }} onClick={(e) => e.stopPropagation()}>
         {/* Top Profile Summary Header */}
-        <div style={{ padding: '1.25rem 1.5rem 1rem 1.5rem', borderBottom: '1px solid var(--border-light)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', gap: '1.1rem', alignItems: 'center', minWidth: 0, flex: '1 1 240px', flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', width: '112px', height: '82px', flexShrink: 0 }}>
+        <div className="vdm-header" style={{ padding: '1.5rem 1.75rem 1.25rem', borderBottom: '1px solid var(--divider-inner)' }}>
+          <div className="vdm-header-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="vdm-hero" style={{ display: 'flex', gap: '1.1rem', alignItems: 'center', minWidth: 0, flex: '1 1 240px', flexWrap: 'wrap' }}>
+              <div className="vdm-photo-wrap" style={{ position: 'relative', width: '112px', height: '82px', flexShrink: 0 }}>
                 <img
+                  className="vdm-photo"
                   src={(isEditing ? formState.imageUrl : '') || vehiclePhoto}
                   alt={vehicle.code}
                   onClick={() => {
@@ -687,7 +689,7 @@ export const VehicleDetailModal = () => {
                 {!isEditing ? (
                   <>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-                      <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-main)' }}>
+                      <h2 className="vdm-plate-title" style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: 'var(--text-main)' }}>
                         {vehicle.plateNo || vehicle.code}
                       </h2>
                       <span
@@ -772,37 +774,27 @@ export const VehicleDetailModal = () => {
                   </div>
                 )}
 
-                {/* Authorized Personnel Pill */}
+                {/* Authorized Personnel Clickable Button Pill */}
                 <button
                   type="button"
+                  className="vdm-auth-pill"
                   onClick={() => setActiveProfileTab('drivers')}
-                  style={{
-                    marginTop: '0.5rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.22rem 0.65rem 0.22rem 0.35rem',
-                    borderRadius: '999px',
-                    background: 'var(--bg-surface-subtle)',
-                    border: '1px solid var(--border-light)',
-                    cursor: 'pointer'
-                  }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     {authorizedDrivers.slice(0, 3).map((d, i) => (
                       <span
                         key={d.id}
                         style={{
-                          width: '20px',
-                          height: '20px',
+                          width: '21px',
+                          height: '21px',
                           borderRadius: '50%',
-                          background: '#E2E8F0',
-                          border: '1.5px solid #FFFFFF',
+                          background: 'var(--bg-hover)',
+                          border: '1.5px solid var(--bg-surface)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '0.56rem',
-                          fontWeight: 800,
+                          fontSize: '0.58rem',
+                          fontWeight: 600,
                           color: 'var(--text-main)',
                           marginLeft: i === 0 ? 0 : '-5px'
                         }}
@@ -811,15 +803,16 @@ export const VehicleDetailModal = () => {
                       </span>
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    Authorized: <strong style={{ color: 'var(--text-main)' }}>{authorizedDrivers.length} Personnel</strong>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
+                    Authorized: <strong style={{ color: 'var(--text-main)', fontWeight: 600 }}>{authorizedDrivers.length} Personnel</strong>
                   </span>
+                  <ChevronRight size={14} color="#A1A1AA" style={{ flexShrink: 0 }} />
                 </button>
               </div>
             </div>
 
             {/* Top-Right Schedule, Edit & Close Actions */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, flexWrap: 'wrap' }}>
+            <div className="vdm-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0, flexWrap: 'wrap' }}>
               {isReadOnly && (
                 <span
                   className="badge badge-muted"
@@ -874,7 +867,7 @@ export const VehicleDetailModal = () => {
               ) : null}
               <button
                 type="button"
-                className="modal-box-close"
+                className="modal-box-close vdm-close-btn"
                 onClick={() => setModalType(null)}
                 aria-label="Close modal"
               >
@@ -883,21 +876,11 @@ export const VehicleDetailModal = () => {
             </div>
           </div>
 
-          {/* 5-Tab Segmented Navigation Bar (Fixed Height, Never Shifts Layout) */}
+          {/* 5-Tab Segmented Navigation Bar (Fixed Height, Borderless Floating Active Pill) */}
           <div
             role="tablist"
             aria-label="Vehicle profile sections"
-            className="modal-tabs-4"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))',
-              marginTop: '1.1rem',
-              gap: '4px',
-              background: 'var(--bg-surface-subtle)',
-              padding: '4px',
-              borderRadius: '10px',
-              border: '1px solid var(--border-light)'
-            }}
+            className="modal-tabs-4 vdm-tab-bar"
           >
             {TABS.map(tab => {
               const active = activeProfileTab === tab.id;
@@ -907,21 +890,10 @@ export const VehicleDetailModal = () => {
                   type="button"
                   role="tab"
                   aria-selected={active}
+                  className={`vdm-tab-btn ${active ? 'active' : ''}`}
                   onClick={() => {
                     setActiveProfileTab(tab.id);
                     if (tab.id !== 'archive') setSelectedArchiveMonth(null);
-                  }}
-                  style={{
-                    height: '34px',
-                    borderRadius: '7px',
-                    border: active ? '1px solid var(--border-light)' : '1px solid transparent',
-                    background: active ? 'var(--bg-surface)' : 'transparent',
-                    color: active ? 'var(--text-main)' : 'var(--text-secondary)',
-                    fontWeight: active ? 700 : 600,
-                    fontSize: '0.78rem',
-                    cursor: 'pointer',
-                    boxShadow: active ? 'var(--shadow-xs)' : 'none',
-                    transition: 'background 0.15s ease, color 0.15s ease'
                   }}
                 >
                   {tab.label}
@@ -935,14 +907,14 @@ export const VehicleDetailModal = () => {
         <div className="modal-box-body vehicle-detail-body">
           {/* TAB 1: OVERVIEW & SPECS */}
           {activeProfileTab === 'overview' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
               {/* Technical & Utility Identifiers */}
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.6rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                   <Wrench size={13} /> TECHNICAL &amp; UTILITY SPECIFICATIONS
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '0.65rem' }}>
+                <div className="vdm-specs-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 215px), 1fr))', gap: '0.875rem' }}>
                   {renderSpecBox({
                     key: 'branchId',
                     label: 'ASSIGNED STATION',
@@ -997,20 +969,20 @@ export const VehicleDetailModal = () => {
               </div>
 
               {/* Insurance & Registration Summary */}
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+              <div style={{ paddingTop: '1.5rem', borderTop: '1px solid var(--divider-inner)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <CalendarDays size={13} /> INSURANCE &amp; REGISTRATION VALIDITY
                   </span>
                   <button
                     type="button"
-                    className="btn btn-xs btn-outline"
+                    className="btn btn-sm btn-outline"
                     onClick={() => setActiveProfileTab('paperwork')}
                   >
                     View Registration Logs
                   </button>
                 </div>
-                <div className="responsive-grid-2" style={{ gap: '0.75rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.875rem' }}>
                   <div style={specCardStyle}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={labelStyle}>INSURANCE COVERAGE</span>
@@ -1036,17 +1008,17 @@ export const VehicleDetailModal = () => {
 
           {/* TAB 2: DRIVER HISTORY */}
           {activeProfileTab === 'drivers' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               {/* Currently Authorized Personnel */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <Users size={13} /> CURRENTLY AUTHORIZED DRIVERS ({authorizedDrivers.length})
                   </span>
                   {isDirector && (
                     <button
                       type="button"
-                      className="btn btn-xs btn-primary"
+                      className="btn btn-sm btn-primary"
                       onClick={() => setModalType('vehicle-access')}
                     >
                       <Plus size={12} /> Manage Access
@@ -1059,51 +1031,55 @@ export const VehicleDetailModal = () => {
                     No drivers currently authorized for this vehicle. Click &ldquo;Manage Access&rdquo; to grant clearance.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {authorizedDrivers.map(d => (
                       <div
                         key={d.id}
+                        className="vdm-driver-card"
                         style={{
                           ...specCardStyle,
                           flexDirection: 'row',
                           alignItems: 'center',
-                          padding: '0.6rem 0.85rem'
+                          padding: '0.85rem 1rem'
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
+                        <div className="vdm-driver-row-top" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
                           <span
                             style={{
                               width: '34px',
                               height: '34px',
                               borderRadius: '50%',
-                              background: '#1E293B',
-                              color: '#FFFFFF',
+                              background: 'var(--cta-bg)',
+                              color: 'var(--cta-text)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               fontSize: '0.74rem',
-                              fontWeight: 800,
+                              fontWeight: 600,
                               flexShrink: 0
                             }}
                           >
                             {getInitials(d.name)}
                           </span>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text-main)' }}>
-                              {d.name} <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-tertiary)' }}>&bull; {d.employeeId}</span>
+                          <div className="vdm-driver-info" style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: '0.86rem', color: 'var(--text-main)' }}>
+                              {d.name} <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>&bull; {d.employeeId}</span>
                             </div>
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
                               {d.title || d.role} &bull; {d.department}
                             </div>
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
-                          <span className="badge badge-ok">Authorized</span>
+                        <div className="vdm-driver-row-bottom" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+                          <span className="badge badge-ok">
+                            <span className="status-dot" aria-hidden="true" />
+                            Authorized
+                          </span>
                           {isDirector && (
                             <button
                               type="button"
-                              className="btn btn-xs btn-outline"
+                              className="btn btn-sm btn-outline"
                               onClick={() => revokeVehicleAccess(vehicle.id, d.id)}
                               title="Revoke current access (moves to past history)"
                             >
@@ -1119,8 +1095,8 @@ export const VehicleDetailModal = () => {
 
               {/* Car Trip History Logs (Current Month Only — older months in Archive) */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <Route size={13} /> THIS MONTH&apos;S CAR TRIP LOGS &bull; {formatArchiveMonthLabel(currentMonthKey)} ({currentMonthTripLogs.length})
                   </span>
                 </div>
@@ -1129,7 +1105,7 @@ export const VehicleDetailModal = () => {
                     No trip logs recorded in {formatArchiveMonthLabel(currentMonthKey)}. Previous months are stored in the Archive tab.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {currentMonthTripLogs.map(t => (
                       <div
                         key={t.id}
@@ -1137,7 +1113,7 @@ export const VehicleDetailModal = () => {
                           ...specCardStyle,
                           flexDirection: 'row',
                           alignItems: 'center',
-                          padding: '0.6rem 0.85rem'
+                          padding: '0.85rem 1rem'
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0, flex: 1 }}>
@@ -1183,8 +1159,8 @@ export const VehicleDetailModal = () => {
 
               {/* Past Driver Assignments & Dispatch Log (Current Month) */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <Clock size={13} /> THIS MONTH&apos;S DRIVER &amp; DISPATCH LOG &bull; {formatArchiveMonthLabel(currentMonthKey)} ({currentMonthDriverLogs.length})
                   </span>
                 </div>
@@ -1193,7 +1169,7 @@ export const VehicleDetailModal = () => {
                     No driver or dispatch logs recorded in {formatArchiveMonthLabel(currentMonthKey)}. Older logs are organized by month in the Archive tab.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {currentMonthDriverLogs.map(log => (
                       <div
                         key={log.id}
@@ -1201,7 +1177,7 @@ export const VehicleDetailModal = () => {
                           ...specCardStyle,
                           flexDirection: 'row',
                           alignItems: 'center',
-                          padding: '0.6rem 0.85rem'
+                          padding: '0.85rem 1rem'
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0, flex: 1 }}>
@@ -1258,10 +1234,10 @@ export const VehicleDetailModal = () => {
 
           {/* TAB 3: MAINTENANCE (CURRENT MONTH & ACTIVE) */}
           {activeProfileTab === 'maintenance' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <Wrench size={13} /> ACTIVE &amp; THIS MONTH&apos;S MAINTENANCE &bull; {formatArchiveMonthLabel(currentMonthKey)} ({currentMonthMaintenance.length})
                   </span>
                 </div>
@@ -1271,7 +1247,7 @@ export const VehicleDetailModal = () => {
                     No active or completed maintenance logs in {formatArchiveMonthLabel(currentMonthKey)}. Older maintenance records are stored in the Archive tab.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {currentMonthMaintenance.map(item => (
                       <div
                         key={item.id}
@@ -1279,7 +1255,7 @@ export const VehicleDetailModal = () => {
                           ...specCardStyle,
                           flexDirection: 'row',
                           alignItems: 'center',
-                          padding: '0.65rem 0.85rem'
+                          padding: '0.85rem 1rem'
                         }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -1309,17 +1285,17 @@ export const VehicleDetailModal = () => {
 
           {/* TAB 4: PAPERWORK & REGISTRATION */}
           {activeProfileTab === 'paperwork' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
               {/* Current Paperwork & Validity */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <FileText size={13} /> CURRENT PAPERWORK &amp; REGISTRATION VALIDITY
                   </span>
                   {!isEditing && isDirector && (
                     <button
                       type="button"
-                      className="btn btn-xs btn-outline"
+                      className="btn btn-sm btn-outline"
                       onClick={() => setIsEditing(true)}
                     >
                       <Edit3 size={12} /> Update / Log Renewal
@@ -1327,7 +1303,7 @@ export const VehicleDetailModal = () => {
                   )}
                 </div>
 
-                <div className="responsive-grid-2" style={{ gap: '0.75rem' }}>
+                <div className="responsive-grid-2" style={{ gap: '0.875rem' }}>
                   {/* Insurance Card */}
                   <div style={specCardStyle}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1423,9 +1399,9 @@ export const VehicleDetailModal = () => {
               </div>
 
               {/* Current Month Registration & Insurance Renewal Logs */}
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.6rem' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)' }}>
+              <div style={{ paddingTop: '1.5rem', borderTop: '1px solid var(--divider-inner)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
                     <CalendarDays size={13} /> THIS MONTH&apos;S RENEWAL LOG &bull; {formatArchiveMonthLabel(currentMonthKey)} ({currentMonthRegistrations.length})
                   </span>
                 </div>
@@ -1435,7 +1411,7 @@ export const VehicleDetailModal = () => {
                     No paperwork renewals logged in {formatArchiveMonthLabel(currentMonthKey)}. All past registration &amp; insurance records are organized in the Archive tab.
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                     {currentMonthRegistrations.map(rec => (
                       <div
                         key={rec.id}
@@ -1443,7 +1419,7 @@ export const VehicleDetailModal = () => {
                           ...specCardStyle,
                           flexDirection: 'row',
                           alignItems: 'center',
-                          padding: '0.65rem 0.85rem'
+                          padding: '0.85rem 1rem'
                         }}
                       >
                         <div style={{ minWidth: 0, flex: 1 }}>
@@ -1503,7 +1479,7 @@ export const VehicleDetailModal = () => {
                     <div style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))',
-                      gap: '0.75rem'
+                      gap: '0.85rem'
                     }}>
                       {archiveMonthGroups.map(group => {
                         const isCurrent = group.monthKey === currentMonthKey;
@@ -1515,49 +1491,48 @@ export const VehicleDetailModal = () => {
                             style={{
                               textAlign: 'left',
                               background: 'var(--bg-surface-subtle)',
-                              border: '1px solid var(--border-light)',
-                              borderRadius: '11px',
-                              padding: '0.85rem 0.95rem',
+                              border: 'none',
+                              borderRadius: '16px',
+                              padding: '1rem 1.05rem',
                               cursor: 'pointer',
                               display: 'flex',
                               flexDirection: 'column',
-                              gap: '0.55rem'
+                              gap: '0.6rem'
                             }}
                           >
                             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.45rem' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                                 <div style={{
-                                  width: '32px',
-                                  height: '32px',
-                                  borderRadius: '8px',
+                                  width: '34px',
+                                  height: '34px',
+                                  borderRadius: '10px',
                                   background: 'var(--bg-surface)',
-                                  border: '1px solid var(--border-light)',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                   color: 'var(--text-main)',
                                   flexShrink: 0
                                 }}>
-                                  <FolderArchive size={15} />
+                                  <FolderArchive size={16} />
                                 </div>
                                 <div>
-                                  <div style={{ fontWeight: 800, fontSize: '0.86rem', color: 'var(--text-main)' }}>
+                                  <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-main)' }}>
                                     {group.label}
                                   </div>
-                                  <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                                  <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                                     {group.totalCount} {group.totalCount === 1 ? 'Record' : 'Records'}
                                   </div>
                                 </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                 {isCurrent && (
-                                  <span className="badge badge-ok" style={{ fontSize: '0.62rem' }}>Current</span>
+                                  <span className="badge badge-ok" style={{ fontSize: '0.68rem' }}>Current</span>
                                 )}
-                                <ChevronRight size={15} color="var(--text-tertiary)" />
+                                <ChevronRight size={15} color="#A1A1AA" />
                               </div>
                             </div>
 
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', paddingTop: '0.35rem', borderTop: '1px solid var(--border-light)' }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', paddingTop: '0.45rem', borderTop: '1px solid var(--divider-inner)' }}>
                               {group.reports.length > 0 && (
                                 <span className="badge badge-muted" style={{ fontSize: '0.66rem' }}>
                                   {group.reports.length} Report{group.reports.length === 1 ? '' : 's'}

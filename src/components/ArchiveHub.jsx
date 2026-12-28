@@ -741,15 +741,15 @@ export const ArchiveHub = () => {
                       style={{
                         textAlign: 'left',
                         background: 'var(--bg-surface)',
-                        border: '1px solid var(--border-light)',
-                        borderRadius: '12px',
-                        padding: '1.05rem 1.1rem',
+                        border: '1px solid var(--border-hairline)',
+                        borderRadius: '20px',
+                        padding: '1.15rem',
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '0.7rem',
-                        boxShadow: 'var(--shadow-xs)',
-                        transition: 'border-color 0.15s ease'
+                        boxShadow: 'var(--shadow-card)',
+                        transition: 'box-shadow 0.15s ease'
                       }}
                     >
                       <div
@@ -760,14 +760,13 @@ export const ArchiveHub = () => {
                           gap: '0.5rem'
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
                           <div
                             style={{
-                              width: '38px',
-                              height: '38px',
-                              borderRadius: '10px',
+                              width: '40px',
+                              height: '40px',
+                              borderRadius: '14px',
                               background: 'var(--bg-surface-subtle)',
-                              border: '1px solid var(--border-light)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -780,8 +779,8 @@ export const ArchiveHub = () => {
                           <div>
                             <div
                               style={{
-                                fontSize: '0.95rem',
-                                fontWeight: 800,
+                                fontSize: '0.93rem',
+                                fontWeight: 600,
                                 color: 'var(--text-main)'
                               }}
                             >

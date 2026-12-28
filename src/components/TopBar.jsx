@@ -6,7 +6,9 @@ import {
   Bell,
   ChevronDown,
   Type,
-  Contrast,
+  Sun,
+  Moon,
+  Monitor,
   RotateCcw,
   Check,
   AlertTriangle,
@@ -47,6 +49,12 @@ const DRIVER_PAGE_META = {
   profile: { title: 'My Profile', subtitle: 'Driver details & license' }
 };
 
+const THEME_OPTIONS = [
+  { id: 'light', label: 'Light', Icon: Sun },
+  { id: 'dark', label: 'Dark', Icon: Moon },
+  { id: 'system', label: 'System', Icon: Monitor }
+];
+
 const initials = (label) =>
   label.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -60,7 +68,7 @@ export const TopBar = () => {
     setCurrentDriver,
     activeDriver,
     toggleSeniorMode,
-    toggleHighContrast,
+    setThemeMode,
     resetToFactoryDefaults,
     globalSearch,
     setGlobalSearch,
@@ -82,12 +90,31 @@ export const TopBar = () => {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [notifFilter, setNotifFilter] = useState('ALL'); // 'ALL' | 'UNREAD'
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const profileRef = useRef(null);
   const notifRef = useRef(null);
+  const themeRef = useRef(null);
   const searchRef = useRef(null);
   const mobileSearchRef = useRef(null);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  const topbarDateStr = now.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  const topbarTimeStr = now.toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit'
+  });
 
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform);
 
@@ -95,6 +122,7 @@ export const TopBar = () => {
     const onDown = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+      if (themeRef.current && !themeRef.current.contains(e.target)) setThemeOpen(false);
     };
     const onKey = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -104,6 +132,7 @@ export const TopBar = () => {
       if (e.key === 'Escape') {
         setProfileOpen(false);
         setNotifOpen(false);
+        setThemeOpen(false);
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -159,10 +188,10 @@ export const TopBar = () => {
 
   const renderNotifIcon = (notif) => {
     const color = notif.severity === 'CRITICAL'
-      ? '#DC2626'
+      ? '#EF4444'
       : notif.severity === 'WARNING'
-      ? '#D97706'
-      : '#475569';
+      ? '#F59E0B'
+      : '#71717A';
     if (notif.type === 'HEALTH_ALERT') return <Activity size={15} color={color} style={{ flexShrink: 0, marginTop: 2 }} />;
     if (notif.type === 'MAINTENANCE') return <Wrench size={15} color={color} style={{ flexShrink: 0, marginTop: 2 }} />;
     if (notif.type === 'SCHEDULE') return <CalendarDays size={15} color={color} style={{ flexShrink: 0, marginTop: 2 }} />;
@@ -225,6 +254,12 @@ export const TopBar = () => {
       </div>
 
       <div className="topbar-right">
+        <span className="topbar-datetime" aria-label="Current date and time">
+          <span>{topbarDateStr}</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>{topbarTimeStr}</span>
+        </span>
+
         <button
           type="button"
           className="topbar-icon-btn mobile-search-toggle"
@@ -232,6 +267,7 @@ export const TopBar = () => {
             setMobileSearchOpen((o) => !o);
             setNotifOpen(false);
             setProfileOpen(false);
+            setThemeOpen(false);
           }}
           aria-pressed={mobileSearchOpen || Boolean(globalSearch)}
           aria-label="Toggle fleet search"
@@ -240,22 +276,65 @@ export const TopBar = () => {
           {mobileSearchOpen ? <X size={19} /> : <Search size={19} />}
         </button>
 
-        <button
-          type="button"
-          className="topbar-icon-btn"
-          onClick={toggleHighContrast}
-          aria-pressed={settings.highContrast}
-          title="Toggle high contrast"
-          aria-label="Toggle high contrast"
-        >
-          <Contrast size={19} />
-        </button>
+        <div className="relative-container" ref={themeRef}>
+          {(() => {
+            const currentTheme = settings.themeMode || 'system';
+            const ActiveThemeIcon =
+              currentTheme === 'dark' ? Moon : currentTheme === 'light' ? Sun : Monitor;
+            return (
+              <>
+                <button
+                  type="button"
+                  className="topbar-icon-btn"
+                  onClick={() => {
+                    setThemeOpen((o) => !o);
+                    setNotifOpen(false);
+                    setProfileOpen(false);
+                  }}
+                  aria-expanded={themeOpen}
+                  aria-haspopup="menu"
+                  title={`Theme: ${currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1)}`}
+                  aria-label="Switch color theme"
+                >
+                  <ActiveThemeIcon size={17} />
+                </button>
+
+                {themeOpen && (
+                  <div className="topbar-dropdown-panel theme-dropdown" role="menu" aria-label="Color theme">
+                    {THEME_OPTIONS.map(({ id, label, Icon }) => {
+                      const isActive = currentTheme === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isActive}
+                          className={`theme-option-item ${isActive ? 'active' : ''}`}
+                          onClick={() => {
+                            if (setThemeMode) setThemeMode(id);
+                            setThemeOpen(false);
+                          }}
+                        >
+                          <span className="theme-option-left">
+                            <Icon size={15} />
+                            <span>{label}</span>
+                          </span>
+                          {isActive && <Check size={14} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        </div>
 
         <div className="relative-container" ref={notifRef}>
           <button
             type="button"
             className="topbar-icon-btn"
-            onClick={() => { setNotifOpen(o => !o); setProfileOpen(false); }}
+            onClick={() => { setNotifOpen(o => !o); setProfileOpen(false); setThemeOpen(false); }}
             aria-label={`${unreadNotificationCount} unread notifications`}
             aria-expanded={notifOpen}
           >
@@ -301,23 +380,24 @@ export const TopBar = () => {
               <div style={{
                 display: 'flex',
                 gap: '0.35rem',
-                padding: '0.45rem 0.85rem',
-                borderBottom: '1px solid var(--border-subtle)',
-                background: 'var(--bg-surface-subtle)'
+                padding: '0.5rem 0.75rem',
+                borderBottom: '1px solid var(--divider-inner)',
+                background: 'var(--bg-surface)'
               }}>
                 <button
                   type="button"
                   onClick={() => setNotifFilter('ALL')}
                   style={{
                     flex: 1,
-                    padding: '0.28rem 0.5rem',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-light)',
-                    background: notifFilter === 'ALL' ? '#1E293B' : 'var(--bg-surface)',
-                    color: notifFilter === 'ALL' ? '#FFFFFF' : 'var(--text-secondary)',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '999px',
+                    border: 'none',
+                    background: notifFilter === 'ALL' ? 'var(--cta-bg)' : 'var(--bg-surface-subtle)',
+                    color: notifFilter === 'ALL' ? 'var(--cta-text)' : 'var(--text-secondary)',
+                    fontSize: '0.76rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    fontVariantNumeric: 'tabular-nums'
                   }}
                 >
                   All ({notifications.length})
@@ -327,14 +407,15 @@ export const TopBar = () => {
                   onClick={() => setNotifFilter('UNREAD')}
                   style={{
                     flex: 1,
-                    padding: '0.28rem 0.5rem',
-                    borderRadius: '6px',
-                    border: '1px solid var(--border-light)',
-                    background: notifFilter === 'UNREAD' ? '#1E293B' : 'var(--bg-surface)',
-                    color: notifFilter === 'UNREAD' ? '#FFFFFF' : 'var(--text-secondary)',
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '999px',
+                    border: 'none',
+                    background: notifFilter === 'UNREAD' ? 'var(--cta-bg)' : 'var(--bg-surface-subtle)',
+                    color: notifFilter === 'UNREAD' ? 'var(--cta-text)' : 'var(--text-secondary)',
+                    fontSize: '0.76rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    fontVariantNumeric: 'tabular-nums'
                   }}
                 >
                   Unread ({unreadNotificationCount})
@@ -369,16 +450,16 @@ export const TopBar = () => {
                       {renderNotifIcon(n)}
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', marginBottom: 2 }}>
-                          <strong style={{ fontSize: '0.8rem', color: 'var(--text-main)', fontWeight: n.isRead ? 600 : 800 }}>
+                          <strong style={{ fontSize: '0.8rem', color: 'var(--text-main)', fontWeight: n.isRead ? 500 : 600 }}>
                             {n.title}
                           </strong>
                           {!n.isRead && (
                             <span
                               style={{
-                                width: '7px',
-                                height: '7px',
+                                width: '6px',
+                                height: '6px',
                                 borderRadius: '50%',
-                                background: n.severity === 'CRITICAL' ? '#DC2626' : '#65A30D',
+                                background: n.severity === 'CRITICAL' ? '#EF4444' : '#10B981',
                                 flexShrink: 0
                               }}
                               title="Unread"
@@ -420,7 +501,7 @@ export const TopBar = () => {
           <button
             type="button"
             className="topbar-profile-chip"
-            onClick={() => { setProfileOpen(o => !o); setNotifOpen(false); }}
+            onClick={() => { setProfileOpen(o => !o); setNotifOpen(false); setThemeOpen(false); }}
             aria-expanded={profileOpen}
           >
             <span className="profile-avatar-circle">{initials(displayName)}</span>
@@ -428,7 +509,7 @@ export const TopBar = () => {
               <span className="profile-user-name">{displayName}</span>
               <span className="profile-user-role">{isMechanic ? 'Assigned Mechanic' : isDriver ? 'Authorized Driver' : 'Active Role'}</span>
             </span>
-            <ChevronDown size={15} color="#9CA3AF" />
+            <ChevronDown size={14} color="#A1A1AA" />
           </button>
 
           {profileOpen && (
