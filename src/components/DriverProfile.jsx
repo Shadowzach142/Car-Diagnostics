@@ -4,10 +4,10 @@ import { getVehicleImage } from '../data/fleetData';
 import { expiryState, formatDate, monthKey, sumKm } from '../utils/driverHelpers';
 import { Pencil, Save, X, Phone, Mail, Building2, MapPin, IdCard } from 'lucide-react';
 
-const Field = ({ label, children }) => (
-  <div style={{ background: 'var(--bg-surface-subtle)', border: '1px solid var(--border-light)', borderRadius: 10, padding: '0.6rem 0.8rem' }}>
-    <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.15rem' }}>{label}</div>
-    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text-main)' }}>{children}</div>
+const StatTile = ({ label, children, mono = false }) => (
+  <div className="drv-prof-tile">
+    <div className="drv-prof-tile-label">{label}</div>
+    <div className={`drv-prof-tile-value${mono ? ' mono' : ''}`}>{children}</div>
   </div>
 );
 
@@ -45,62 +45,118 @@ export const DriverProfile = () => {
 
   return (
     <div className="page" style={{ overflowY: 'auto' }}>
-      <div className="card">
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div className="profile-avatar-circle" style={{ width: 64, height: 64, fontSize: '1.25rem', flexShrink: 0 }}>{initials}</div>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>{d.name}</div>
-            <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>{d.title || d.role}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 0.9rem', marginTop: '0.35rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              <span className="mono" style={{ fontWeight: 700 }}>{d.employeeId}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><Building2 size={13} /> {d.department}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}><MapPin size={13} /> {branch?.name || branch?.municipality || '—'}</span>
+      {/* Profile Identity + Contact + Trip Summary */}
+      <div className="card drv-prof-card">
+        <div className="drv-prof-head">
+          <div className="drv-prof-avatar" aria-hidden="true">{initials}</div>
+          <div className="drv-prof-identity">
+            <div className="drv-prof-name">{d.name}</div>
+            <div className="drv-prof-role-row">
+              <span className="drv-prof-role">{d.title || d.role}</span>
+              <span className="drv-prof-id-pill mono">{d.employeeId}</span>
             </div>
           </div>
-          {!editing ? (
-            <button type="button" className="btn btn-outline" onClick={startEdit}><Pencil size={14} /> Edit contact</button>
-          ) : (
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setEditing(false)}><X size={14} /> Cancel</button>
-              <button type="button" className="btn btn-primary" onClick={save}><Save size={14} /> Save</button>
-            </div>
+
+          {!editing && (
+            <button type="button" className="btn btn-sm btn-outline drv-prof-edit-btn" onClick={startEdit}>
+              <Pencil size={13} />
+              <span className="drv-prof-desktop-only">Edit contact</span>
+              <span className="drv-prof-mobile-only">Edit</span>
+            </button>
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.65rem', marginTop: '1rem' }}>
-          <Field label="Mobile">
+        {/* Department & Station Metadata Row */}
+        <div className="drv-prof-meta">
+          <span className="drv-prof-meta-item">
+            <Building2 size={13} style={{ flexShrink: 0 }} />
+            <span>{d.department || '—'}</span>
+          </span>
+          <span className="drv-prof-meta-item">
+            <MapPin size={13} style={{ flexShrink: 0 }} />
+            <span>{branch?.name || branch?.municipality || '—'}</span>
+          </span>
+        </div>
+
+        {/* Grouped Contact Surface (Mobile + Email) */}
+        <div className={`drv-prof-contact-group${editing ? ' is-editing' : ''}`}>
+          <div className="drv-prof-contact-row">
+            <div className="drv-prof-contact-label">
+              <Phone size={13} style={{ flexShrink: 0 }} />
+              <span>Mobile</span>
+            </div>
             {editing ? (
-              <input className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Mobile number" />
+              <input
+                className="form-input drv-prof-input"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                aria-label="Mobile number"
+              />
             ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}><Phone size={13} /> {d.phone || '—'}</span>
+              <div className="drv-prof-contact-val mono">{d.phone || '—'}</div>
             )}
-          </Field>
-          <Field label="Email">
+          </div>
+
+          <div className="drv-prof-contact-row">
+            <div className="drv-prof-contact-label">
+              <Mail size={13} style={{ flexShrink: 0 }} />
+              <span>Email</span>
+            </div>
             {editing ? (
-              <input className="form-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" />
+              <input
+                className="form-input drv-prof-input"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                aria-label="Email"
+              />
             ) : (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', wordBreak: 'break-all' }}><Mail size={13} /> {d.email || '—'}</span>
+              <div className="drv-prof-contact-val">{d.email || '—'}</div>
             )}
-          </Field>
-          <Field label="Trips this month">{monthTrips.length} · {sumKm(monthTrips).toLocaleString()} km</Field>
-          <Field label="Trips logged (all time)">{driverTripLogs.length} · {sumKm(driverTripLogs).toLocaleString()} km</Field>
+          </div>
+        </div>
+
+        {editing && (
+          <div className="drv-prof-save-bar">
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => setEditing(false)}>
+              <X size={14} /> Cancel
+            </button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={save}>
+              <Save size={14} /> Save changes
+            </button>
+          </div>
+        )}
+
+        {/* 2-Column Compact Trip Stat Tiles */}
+        <div className="drv-prof-stats-grid">
+          <StatTile label="Trips this month" mono>
+            {monthTrips.length} &middot; {sumKm(monthTrips).toLocaleString()} km
+          </StatTile>
+          <StatTile label="Trips logged (all time)" mono>
+            {driverTripLogs.length} &middot; {sumKm(driverTripLogs).toLocaleString()} km
+          </StatTile>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-head">
-          <div>
-            <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><IdCard size={17} /> Driver&apos;s License</div>
-            <div className="card-sub">Renewals are recorded by the Operations Director (Employees).</div>
+      {/* Driver's License Card */}
+      <div className="card drv-prof-card">
+        <div className="drv-prof-lic-head">
+          <div style={{ minWidth: 0 }}>
+            <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <IdCard size={16} /> Driver&apos;s License
+            </div>
+            <div className="drv-prof-lic-sub">Renewals are recorded by the Operations Director (Employees).</div>
           </div>
-          <span className={`badge badge-${lic.tone}`}>{lic.label}</span>
+          <span className={`badge badge-${lic.tone}`} style={{ flexShrink: 0 }}>{lic.label}</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.65rem' }}>
-          <Field label="License no."><span className="mono">{d.licenseNo || '—'}</span></Field>
-          <Field label="Type / restrictions">{d.licenseType || '—'}</Field>
-          <Field label="Date acquired">{formatDate(d.licenseAcquiredDate)}</Field>
-          <Field label="Expiry date">{formatDate(d.licenseExpiry)}</Field>
+
+        <div className="drv-prof-lic-grid">
+          <StatTile label="License no." mono>{d.licenseNo || '—'}</StatTile>
+          <StatTile label="Type / restrictions">{d.licenseType || '—'}</StatTile>
+          <StatTile label="Date acquired" mono>{formatDate(d.licenseAcquiredDate)}</StatTile>
+          <StatTile label="Expiry date" mono>{formatDate(d.licenseExpiry)}</StatTile>
         </div>
+
         {lic.tone !== 'success' && (
           <div className="inline-alert" style={{ marginTop: '0.75rem' }}>
             {lic.tone === 'danger'
@@ -110,8 +166,9 @@ export const DriverProfile = () => {
         )}
       </div>
 
-      <div className="card">
-        <div className="card-head">
+      {/* Authorized Vehicles Card */}
+      <div className="card drv-prof-card">
+        <div className="card-head" style={{ marginBottom: '0.65rem' }}>
           <div>
             <div className="card-title">Vehicles I can drive</div>
             <div className="card-sub">{driverVehicles.length} authorized</div>
@@ -120,12 +177,12 @@ export const DriverProfile = () => {
         {driverVehicles.length === 0 ? (
           <div className="empty-state">No vehicle access granted yet.</div>
         ) : (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+          <div className="drv-prof-veh-grid">
             {driverVehicles.map(v => (
-              <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.45rem 0.7rem', border: '1px solid var(--border-light)', borderRadius: 10, background: 'var(--bg-surface-subtle)' }}>
-                <img src={getVehicleImage(v)} alt="" style={{ width: 40, height: 30, objectFit: 'cover', borderRadius: 5 }} />
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>{v.plateNo || v.code}</div>
+              <div key={v.id} className="drv-prof-veh-chip">
+                <img src={getVehicleImage(v)} alt="" style={{ width: 42, height: 32, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <div className="mono" style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-main)' }}>{v.plateNo || v.code}</div>
                   <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{v.code}</div>
                 </div>
               </div>

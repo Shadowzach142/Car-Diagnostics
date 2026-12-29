@@ -473,6 +473,7 @@ export const DriverRoster = () => {
             </div>
           ) : (
             <section
+              className="dept-members-section"
               aria-label={`${departmentFilter} department`}
               style={{
                 background: 'var(--bg-surface-subtle)',
@@ -520,11 +521,14 @@ export const DriverRoster = () => {
                   </div>
                 </div>
               ) : (
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-                  gap: '1rem'
-                }}>
+                <div
+                  className="dept-members-grid"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+                    gap: '1rem'
+                  }}
+                >
                   {filteredDrivers.map(d => {
                     const clearedVehicles = getEmployeeVehiclesWithAccess(d, vehicles);
                     const branch = branches.find(b => b.id === d.branchId);
@@ -538,11 +542,17 @@ export const DriverRoster = () => {
                       .slice(0, 2)
                       .join('')
                       .toUpperCase();
+                    const mobileVehicleLabel =
+                      clearedVehicles.length === 0
+                        ? 'No Vehicles'
+                        : clearedVehicles.length === 1
+                        ? (clearedVehicles[0].plateNo || clearedVehicles[0].code)
+                        : `${clearedVehicles.length} Vehicles`;
 
                     return (
+                      <React.Fragment key={d.id}>
                       <div
-                        key={d.id}
-                        className="data-card"
+                        className="data-card emp-card-desktop"
                         style={{
                           background: 'var(--bg-surface)',
                           border: '1px solid var(--border-hairline)',
@@ -809,6 +819,55 @@ export const DriverRoster = () => {
                           </button>
                         </div>
                       </div>
+
+                      {/* Compact Mobile Employee Card (< 768px only) */}
+                      <div className="emp-card-mobile">
+                        <div className="emp-mobile-top">
+                          <div className="emp-mobile-identity">
+                            <div className="emp-mobile-avatar">{initials}</div>
+                            <div className="emp-mobile-names">
+                              <strong className="emp-mobile-name">{d.name}</strong>
+                              <span className="emp-mobile-role">{d.title || d.role}</span>
+                            </div>
+                          </div>
+                          <div className="emp-mobile-lic-wrap">
+                            <LicenseValidityBadge state={licState} />
+                          </div>
+                        </div>
+
+                        <div className="emp-mobile-strip">
+                          <span className="emp-mobile-station">
+                            {branch?.municipality ? `${branch.municipality} District` : 'Central HQ'}
+                          </span>
+                          <span className="emp-mobile-vehicles mono">
+                            {mobileVehicleLabel}
+                          </span>
+                        </div>
+
+                        <div className="emp-mobile-actions">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => {
+                              setSelectedDriver(d);
+                              setModalType('employee-access');
+                            }}
+                          >
+                            <Truck size={13} /> Access
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => {
+                              setSelectedDriver(d);
+                              setModalType('driver-detail');
+                            }}
+                          >
+                            <Eye size={13} /> View Profile
+                          </button>
+                        </div>
+                      </div>
+                      </React.Fragment>
                     );
                   })}
                 </div>

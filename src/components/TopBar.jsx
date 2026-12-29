@@ -18,7 +18,8 @@ import {
   FileText,
   CalendarDays,
   CheckCheck,
-  Menu
+  Menu,
+  LogOut
 } from 'lucide-react';
 
 const PAGE_META = {
@@ -70,6 +71,7 @@ export const TopBar = () => {
     toggleSeniorMode,
     setThemeMode,
     resetToFactoryDefaults,
+    logout,
     globalSearch,
     setGlobalSearch,
     editables = {},
@@ -587,6 +589,13 @@ export const TopBar = () => {
               </div>
 
               <div className="dropdown-footer-actions">
+                <button
+                  type="button"
+                  className="dropdown-action-btn"
+                  onClick={() => { setProfileOpen(false); if (logout) logout(); }}
+                >
+                  <LogOut size={14} /> Sign out
+                </button>
                 <button
                   type="button"
                   className="dropdown-action-btn"

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { getVehicleImage } from '../data/fleetData';
 import {
@@ -11,7 +11,7 @@ import {
   sumKm,
   tripRouteLabel
 } from '../utils/driverHelpers';
-import { Route, Repeat, Gauge, Car, IdCard, CalendarDays, ChevronRight } from 'lucide-react';
+import { Route, Repeat, Gauge, Car, IdCard, CalendarDays, ChevronRight, ChevronDown } from 'lucide-react';
 
 export const DriverDashboard = () => {
   const {
@@ -26,6 +26,8 @@ export const DriverDashboard = () => {
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   const thisMonth = monthKey();
+  const [expandedVehicles, setExpandedVehicles] = useState({});
+  const toggleVehicle = (id) => setExpandedVehicles((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const monthTrips = useMemo(
     () => driverTripLogs.filter(t => String(t.date).slice(0, 7) === thisMonth),
@@ -90,10 +92,10 @@ export const DriverDashboard = () => {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.9rem' }}>
+      <div className="kpi-grid">
         <div className="card kpi-card">
           <div className="kpi-icon tone-lime"><Route size={20} /></div>
-          <div>
+          <div className="kpi-body">
             <div className="kpi-label">Trips this month</div>
             <div className="kpi-value">{monthTrips.length}</div>
             <div className="kpi-note">{driverTripLogs.length} logged overall</div>
@@ -101,7 +103,7 @@ export const DriverDashboard = () => {
         </div>
         <div className="card kpi-card">
           <div className="kpi-icon tone-neutral"><Gauge size={20} /></div>
-          <div>
+          <div className="kpi-body">
             <div className="kpi-label">Kilometers this month</div>
             <div className="kpi-value">{monthKm.toLocaleString()}</div>
             <div className="kpi-note">km driven</div>
@@ -109,27 +111,27 @@ export const DriverDashboard = () => {
         </div>
         <div className="card kpi-card">
           <div className="kpi-icon tone-ok"><Car size={20} /></div>
-          <div>
+          <div className="kpi-body">
             <div className="kpi-label">My vehicles available</div>
-            <div className="kpi-value">{availableCount}<span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}> / {driverVehicles.length}</span></div>
+            <div className="kpi-value">{availableCount}<span style={{ fontSize: '0.88em', color: 'var(--text-muted)', fontWeight: 600 }}>/{driverVehicles.length}</span></div>
             <div className="kpi-note">authorized to drive</div>
           </div>
         </div>
         <div
-          className="card kpi-card"
+          className={`card kpi-card ${lic.tone === 'danger' ? 'kpi-alert-accent' : ''}`}
           role="button"
           tabIndex={0}
           onClick={() => setActiveTab('profile')}
           onKeyDown={(e) => { if (e.key === 'Enter') setActiveTab('profile'); }}
-          style={{ cursor: 'pointer', ...(lic.tone === 'danger' ? { background: '#DC2626', borderColor: '#B91C1C' } : {}) }}
+          style={{ cursor: 'pointer' }}
         >
-          <div className={`kpi-icon ${lic.tone === 'danger' ? '' : `tone-${licTone}`}`} style={lic.tone === 'danger' ? { background: 'rgba(255,255,255,0.2)', color: '#fff' } : undefined}>
+          <div className={`kpi-icon ${lic.tone === 'danger' ? '' : `tone-${licTone}`}`}>
             <IdCard size={20} />
           </div>
-          <div>
-            <div className="kpi-label" style={lic.tone === 'danger' ? { color: 'rgba(255,255,255,0.9)' } : undefined}>Driver&apos;s license</div>
-            <div className="kpi-value" style={{ fontSize: '1.15rem', ...(lic.tone === 'danger' ? { color: '#fff' } : {}) }}>{lic.label}</div>
-            <div className="kpi-note" style={lic.tone === 'danger' ? { color: 'rgba(255,255,255,0.88)' } : undefined}>Until {formatDate(activeDriver?.licenseExpiry)}</div>
+          <div className="kpi-body">
+            <div className="kpi-label">Driver&apos;s license</div>
+            <div className="kpi-value">{lic.label}</div>
+            <div className="kpi-note">Until {formatDate(activeDriver?.licenseExpiry)}</div>
           </div>
         </div>
       </div>
@@ -149,28 +151,104 @@ export const DriverDashboard = () => {
           {availability.length === 0 ? (
             <div className="empty-state">No authorized vehicles yet. Ask the Operations Director for access.</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              {availability.map(({ v, a }) => (
-                <div key={v.id} style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.5rem 0.6rem', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-surface-subtle)' }}>
-                  <img src={getVehicleImage(v)} alt="" style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-subtle)', flexShrink: 0 }} />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>{v.plateNo || v.code} · {v.code}</div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {a.detail} · {(v.odometerKm || 0).toLocaleString()} km
+            <div className="driver-veh-list">
+              {availability.map(({ v, a }) => {
+                const isExpanded = Boolean(expandedVehicles[v.id]);
+                return (
+                  <React.Fragment key={v.id}>
+                    {/* Desktop row (>= 769px) */}
+                    <div
+                      className="driver-veh-desktop-row"
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', padding: '0.5rem 0.6rem', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-surface-subtle)' }}
+                    >
+                      <img src={getVehicleImage(v)} alt="" style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-subtle)', flexShrink: 0 }} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.84rem', color: 'var(--text-main)' }}>{v.plateNo || v.code} · {v.code}</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {a.detail} · {(v.odometerKm || 0).toLocaleString()} km
+                        </div>
+                      </div>
+                      <span className={`badge badge-${a.tone}`}>{a.label}</span>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        disabled={v.status !== 'ACTIVE'}
+                        style={{ opacity: v.status === 'ACTIVE' ? 1 : 0.5 }}
+                        onClick={() => openLog({ vehicleId: v.id })}
+                      >
+                        Log trip
+                      </button>
                     </div>
-                  </div>
-                  <span className={`badge badge-${a.tone}`}>{a.label}</span>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    disabled={v.status !== 'ACTIVE'}
-                    style={{ opacity: v.status === 'ACTIVE' ? 1 : 0.5 }}
-                    onClick={() => openLog({ vehicleId: v.id })}
-                  >
-                    Log trip
-                  </button>
-                </div>
-              ))}
+
+                    {/* Mobile collapsible Bento card (< 768px) */}
+                    <div
+                      className="dash-mobile-alert-card"
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleVehicle(v.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleVehicle(v.id);
+                        }
+                      }}
+                    >
+                      <div className="dash-mobile-alert-head">
+                        <img src={getVehicleImage(v)} alt="" className="dash-mobile-alert-thumb" />
+                        <div className="dash-mobile-alert-main">
+                          <div className="dash-mobile-alert-plate">
+                            {v.plateNo || v.code} &middot; {v.code}
+                          </div>
+                          <div className="driver-veh-mobile-sub">
+                            <span className={`badge badge-${a.tone} dash-mobile-alert-badge`}>{a.label}</span>
+                            <span className="dash-mobile-alert-issue">{a.detail}</span>
+                          </div>
+                        </div>
+                        <ChevronDown size={16} className={`dash-mobile-alert-chevron${isExpanded ? ' rotated' : ''}`} />
+                      </div>
+
+                      {isExpanded && (
+                        <div className="dash-mobile-alert-body">
+                          <div className="dash-mobile-alert-meta">
+                            <strong>{v.makeModel}</strong>
+                          </div>
+                          <div className="dash-mobile-alert-detail">
+                            {a.detail} &middot; <span className="mono">{(v.odometerKm || 0).toLocaleString()} km</span>
+                          </div>
+                          <div
+                            className="dash-mobile-alert-actions"
+                            style={{ justifyContent: 'space-between' }}
+                          >
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveTab('bookings');
+                              }}
+                            >
+                              <CalendarDays size={13} /> Calendar
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={v.status !== 'ACTIVE'}
+                              style={{ opacity: v.status === 'ACTIVE' ? 1 : 0.5 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openLog({ vehicleId: v.id });
+                              }}
+                            >
+                              <Route size={13} /> Log trip
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
+                );
+              })}
             </div>
           )}
         </div>

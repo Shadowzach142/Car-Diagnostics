@@ -32,6 +32,7 @@ const STORAGE_KEYS = {
   INCIDENTS: 'flt_incidents_react_v1',
   TRIPS: 'flt_trip_logs_react_v1',
   MECHANIC_TICKETS: 'flt_mechanic_tickets_react_v1',
+  AUTH_SESSION: 'flt_auth_session_react_v1',
   NOTIFICATIONS: 'flt_notifications_react_v1',
   NOTIFICATION_STATE: 'flt_notification_state_react_v1'
 };
@@ -312,6 +313,19 @@ export const FleetProvider = ({ children }) => {
       return Array.isArray(parsed) ? parsed : DEFAULT_MECHANIC_TICKETS;
     } catch {
       return DEFAULT_MECHANIC_TICKETS;
+    }
+  });
+
+  const [authSession, setAuthSession] = useState(() => {
+    try {
+      const raw =
+        localStorage.getItem(STORAGE_KEYS.AUTH_SESSION) ||
+        sessionStorage.getItem(STORAGE_KEYS.AUTH_SESSION);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.authenticated ? parsed : null;
+    } catch {
+      return null;
     }
   });
 
@@ -2656,6 +2670,51 @@ export const FleetProvider = ({ children }) => {
     return { ticketId, booking: newBooking, workOrder: newWO };
   };
 
+  const login = ({ identifier = '', role = 'DIRECTOR', remember = true } = {}) => {
+    const validRole = role === 'MECHANIC' || role === 'DRIVER' ? role : 'DIRECTOR';
+    const sessionObj = {
+      authenticated: true,
+      identifier: String(identifier || '').trim() || `${validRole.toLowerCase()}@cotelco.ph`,
+      role: validRole,
+      signedInAt: new Date().toISOString()
+    };
+
+    setSettings(prev => ({ ...prev, currentRole: validRole }));
+    setActiveTab('dashboard');
+    setAuthSession(sessionObj);
+
+    try {
+      localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+      sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+      if (remember) {
+        localStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(sessionObj));
+      } else {
+        sessionStorage.setItem(STORAGE_KEYS.AUTH_SESSION, JSON.stringify(sessionObj));
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    logAuditEvent(
+      'User Signed In',
+      'SECURITY_AUTH',
+      `Signed in to VELO X as ${validRole} (${sessionObj.identifier}).`
+    );
+    return sessionObj;
+  };
+
+  const logout = () => {
+    setModalType(null);
+    setAuthSession(null);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+      sessionStorage.removeItem(STORAGE_KEYS.AUTH_SESSION);
+    } catch {
+      // ignore storage errors
+    }
+    logAuditEvent('User Signed Out', 'SECURITY_AUTH', 'Signed out of VELO X workspace.');
+  };
+
   const resetToFactoryDefaults = () => {
     if (confirm('Restore Fleet Management System to official demonstration defaults?\n\nThis will reset all vehicles, branches, work orders, receipts, bookings, drivers, editables, and audit logs.')) {
       setEditables(DEFAULT_EDITABLES);
@@ -2742,6 +2801,10 @@ export const FleetProvider = ({ children }) => {
       mechanicTickets,
       addMechanicTicket,
       scheduleMechanicTicket,
+      authSession,
+      isAuthenticated: Boolean(authSession?.authenticated),
+      login,
+      logout,
       tripDraft,
       setTripDraft,
       addTripLog,

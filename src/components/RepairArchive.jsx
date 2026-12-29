@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { getVehicleImage } from '../data/fleetData';
 import { truncateWords } from '../utils/formatters';
 import {
@@ -13,7 +14,8 @@ import {
   FolderArchive,
   Calendar,
   ChevronRight,
-  ArrowLeft
+  ArrowLeft,
+  ArrowRight
 } from 'lucide-react';
 
 function formatFileSize(bytes) {
@@ -28,11 +30,11 @@ function getCurrentMonthKey() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function formatArchiveMonthLabel(ym) {
+function formatShortMonthLabel(ym) {
   if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 'Archived Records';
   const [y, m] = ym.split('-').map(Number);
   const d = new Date(y, (m || 1) - 1, 1);
-  return `Month of ${d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}`;
+  return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
 
 export const RepairArchive = () => {
@@ -52,6 +54,8 @@ export const RepairArchive = () => {
   const [branchFilter, setBranchFilter] = useState('ALL');
   const [vehicleFilter, setVehicleFilter] = useState('ALL');
   const [activeReport, setActiveReport] = useState(null);
+
+  useModalBackHandler(Boolean(activeReport), () => setActiveReport(null));
 
   const currentMonthKey = useMemo(() => getCurrentMonthKey(), []);
 
@@ -143,7 +147,8 @@ export const RepairArchive = () => {
   };
 
   const renderReportsTable = (tableRows, emptyMessage) => (
-    <div className={`table-wrap reports-table-wrap${tableRows.length === 0 ? ' is-empty' : ''}`}>
+    <>
+    <div className={`table-wrap reports-table-wrap${tableRows.length === 0 ? ' is-empty' : ' desktop-only-table'}`}>
       <table className="data-table" aria-label="Reports logs history">
         <thead>
           <tr>
@@ -159,7 +164,9 @@ export const RepairArchive = () => {
           {tableRows.length === 0 ? (
             <tr>
               <td colSpan={6}>
-                <div className="empty-state">{emptyMessage}</div>
+                <div className="empty-state">
+                  <span>{emptyMessage}</span>
+                </div>
               </td>
             </tr>
           ) : (
@@ -278,6 +285,47 @@ export const RepairArchive = () => {
         </tbody>
       </table>
     </div>
+
+    {tableRows.length > 0 && (
+      <div className="mobile-list-stack">
+        {tableRows.map((r, i) => (
+          <div
+            key={`m-rep-${r.voucherNo || i}`}
+            className="mobile-list-row"
+            onClick={() => setActiveReport(r)}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <strong style={{ fontSize: '0.86rem', color: 'var(--text-main)', fontVariantNumeric: 'tabular-nums' }}>
+                {r.plateNo || r.vehicleCode} <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>&middot; {r.vehicleCode}</span>
+              </strong>
+              <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0 }}>{r.date}</span>
+            </div>
+            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '3px' }}>
+              {r.serviceType || 'Fleet Report'}
+            </div>
+            {r.serviceSummary && (
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {r.serviceSummary}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(r.mechanic || 'Motorpool Staff').split(' (')[0]} &middot; {r.voucherNo}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                style={{ minHeight: '28px', padding: '0 0.65rem', fontSize: '0.72rem', flexShrink: 0 }}
+                onClick={(e) => { e.stopPropagation(); setActiveReport(r); }}
+              >
+                <Eye size={12} /> View
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+    </>
   );
 
   return (
@@ -365,26 +413,53 @@ export const RepairArchive = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '0.6rem',
-              padding: '0.65rem 0.9rem',
+              gap: '0.5rem',
+              padding: '0.55rem 0.85rem',
               marginBottom: '0.75rem',
               background: 'var(--bg-surface-subtle)',
               border: '1px solid var(--border-light)',
-              borderRadius: '10px'
+              borderRadius: '12px'
             }}
           >
-            <div className="reports-month-banner-text" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              <Calendar size={15} color="var(--text-main)" style={{ flexShrink: 0 }} />
-              <span>
-                Showing reports within <strong style={{ color: 'var(--text-main)' }}>{formatArchiveMonthLabel(currentMonthKey)}</strong>
+            <div className="reports-month-banner-text" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.82rem', color: 'var(--text-secondary)', minWidth: 0 }}>
+              <Calendar size={14} color="var(--text-main)" style={{ flexShrink: 0 }} />
+              <span className="reports-banner-desktop-label">
+                Showing reports for <strong style={{ color: 'var(--text-main)' }}>{formatShortMonthLabel(currentMonthKey)}</strong>
+              </span>
+              <span className="reports-banner-mobile-label" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                <strong style={{ color: 'var(--text-main)' }}>{formatShortMonthLabel(currentMonthKey)}</strong> &middot; {currentMonthRows.length}
               </span>
             </div>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-outline no-print reports-archive-btn"
+              onClick={() => setActiveTab(isMechanic ? 'profile' : 'archive')}
+              style={{
+                borderRadius: '999px',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-main)',
+                border: '1px solid var(--border-medium)',
+                padding: '0 0.78rem',
+                minHeight: '28px',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
+              }}
+            >
+              <FolderArchive size={12} />
+              <span>Archive</span>
+              <ArrowRight size={12} />
+            </button>
           </div>
 
           {renderReportsTable(
             currentMonthRows,
-            `No reports logged in ${formatArchiveMonthLabel(currentMonthKey)} yet. Check the Archive tab in the sidebar for previous months.`
+            `No reports logged for ${formatShortMonthLabel(currentMonthKey)} yet.`
           )}
         </div>
       </div>

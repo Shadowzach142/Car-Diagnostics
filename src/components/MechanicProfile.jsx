@@ -1,14 +1,18 @@
 import React, { useState, useMemo } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { getVehicleImage, DEFAULT_EDITABLES } from '../data/fleetData';
+import { formatDate } from '../utils/driverHelpers';
 import {
   User,
   CheckCircle2,
   ClipboardList,
   Clock,
   Phone,
+  Mail,
+  Building2,
+  MapPin,
   Edit2,
-  CreditCard,
+  IdCard,
   FolderArchive,
   ChevronRight,
   ArrowLeft,
@@ -33,14 +37,14 @@ const formatArchiveMonthLabel = (ym) => {
 };
 
 const getLicenseValidity = (expiryStr) => {
-  if (!expiryStr) return { label: 'VALID', tone: 'valid', diffDays: 365 };
+  if (!expiryStr) return { label: 'Valid', tone: 'valid', diffDays: 365 };
   const exp = new Date(expiryStr);
-  if (isNaN(exp)) return { label: 'VALID', tone: 'valid', diffDays: 365 };
+  if (isNaN(exp)) return { label: 'Valid', tone: 'valid', diffDays: 365 };
   const now = new Date();
   const diffDays = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return { label: 'EXPIRED', tone: 'expired', diffDays };
-  if (diffDays <= 90) return { label: 'EXPIRING SOON', tone: 'expiring', diffDays };
-  return { label: 'VALID', tone: 'valid', diffDays };
+  if (diffDays < 0) return { label: 'Expired', tone: 'expired', diffDays };
+  if (diffDays <= 90) return { label: 'Expiring soon', tone: 'expiring', diffDays };
+  return { label: 'Valid', tone: 'valid', diffDays };
 };
 
 export const MechanicProfile = () => {
@@ -217,168 +221,128 @@ export const MechanicProfile = () => {
     if (ok) setIsEditingProfile(false);
   };
 
+  const licBadgeCls =
+    licenseState.tone === 'expired'
+      ? 'badge-danger'
+      : licenseState.tone === 'expiring'
+      ? 'badge-warning'
+      : 'badge-ok';
+
   return (
-    <div className="dashboard-single-screen">
-      {/* Profile Identity Card */}
-      <div className="card" style={{ padding: '1.25rem', marginBottom: '1rem' }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          paddingBottom: '1rem',
-          borderBottom: '1px solid var(--border-light)',
-          marginBottom: '1rem'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <div style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '50%',
-              background: '#1E293B',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '1.15rem',
-              flexShrink: 0
-            }}>
-              {initials}
-            </div>
-            <div>
-              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--text-main)' }}>
-                {mechName}
-              </h2>
-              <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                {mechSpecialty}
-              </div>
-              <div style={{ fontSize: '0.74rem', color: 'var(--text-tertiary)', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                <span className="mono" style={{ fontWeight: 700, color: 'var(--text-secondary)' }}>{mechEmployeeId}</span>
-                <span>&bull;</span>
-                <span>{mechDepartment}</span>
-                <span>&bull;</span>
-                <span>{mechBranch?.municipality ? `${mechBranch.municipality} District` : 'Central HQ'}</span>
-                <span>&bull;</span>
-                <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-                  <Phone size={11} /> {mechPhone}
-                </span>
-                {mechEmail && (
-                  <>
-                    <span>&bull;</span>
-                    <span>{mechEmail}</span>
-                  </>
-                )}
-              </div>
+    <div className="page" style={{ overflowY: 'auto' }}>
+      {/* Profile Identity + Contact + Workload Summary Card */}
+      <div className="card drv-prof-card">
+        <div className="drv-prof-head">
+          <div className="drv-prof-avatar" aria-hidden="true">{initials}</div>
+          <div className="drv-prof-identity">
+            <div className="drv-prof-name">{mechName}</div>
+            <div className="drv-prof-role-row">
+              <span className="drv-prof-role">{mechSpecialty}</span>
+              <span className="drv-prof-id-pill mono">{mechEmployeeId}</span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={openEditModal}
-            >
-              <Edit2 size={14} /> Edit Profile
-            </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm drv-prof-edit-btn"
+            onClick={openEditModal}
+          >
+            <Edit2 size={13} />
+            <span className="drv-prof-desktop-only">Edit Profile</span>
+            <span className="drv-prof-mobile-only">Edit</span>
+          </button>
+        </div>
+
+        {/* Department & Station Metadata Row */}
+        <div className="drv-prof-meta">
+          <span className="drv-prof-meta-item">
+            <Building2 size={13} style={{ flexShrink: 0 }} />
+            <span>{mechDepartment}</span>
+          </span>
+          <span className="drv-prof-meta-item">
+            <MapPin size={13} style={{ flexShrink: 0 }} />
+            <span>{mechBranch?.name || (mechBranch?.municipality ? `${mechBranch.municipality} District` : 'Central HQ')}</span>
+          </span>
+        </div>
+
+        {/* Grouped Contact Surface (Mobile + Email) */}
+        <div className="drv-prof-contact-group">
+          <div className="drv-prof-contact-row">
+            <div className="drv-prof-contact-label">
+              <Phone size={13} style={{ flexShrink: 0 }} />
+              <span>Mobile</span>
+            </div>
+            <div className="drv-prof-contact-val mono">{mechPhone || '—'}</div>
+          </div>
+          <div className="drv-prof-contact-row">
+            <div className="drv-prof-contact-label">
+              <Mail size={13} style={{ flexShrink: 0 }} />
+              <span>Email</span>
+            </div>
+            <div className="drv-prof-contact-val">{mechEmail || '—'}</div>
           </div>
         </div>
 
-        {/* 3-Box Summary Grid: Role & Clearance, Driver's License, Assigned Workload */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.75rem' }}>
-          <div style={{
-            background: 'var(--bg-surface-subtle)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '6px',
-            padding: '0.75rem 0.9rem'
-          }}>
-            <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              <User size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: '-1px' }} /> ROLE &amp; CLEARANCE
-            </span>
-            <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginTop: '3px' }}>
-              Assigned Mechanic
-            </span>
-            <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-              {mechDepartment} &bull; {mechCategory}
-            </span>
-          </div>
-
-          <div style={{
-            background:
-              licenseState.tone === 'expired'
-                ? '#FEF2F2'
-                : licenseState.tone === 'expiring'
-                ? '#FFFBEB'
-                : 'var(--bg-surface-subtle)',
-            border:
-              licenseState.tone === 'expired'
-                ? '1px solid #FCA5A5'
-                : licenseState.tone === 'expiring'
-                ? '1px solid #FDE68A'
-                : '1px solid var(--border-light)',
-            borderRadius: '6px',
-            padding: '0.75rem 0.9rem'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <CreditCard size={12} /> DRIVER&apos;S LICENSE
-              </span>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '0.12rem 0.45rem',
-                  borderRadius: '5px',
-                  fontSize: '0.62rem',
-                  fontWeight: 800,
-                  letterSpacing: '0.04em',
-                  background:
-                    licenseState.tone === 'expired'
-                      ? '#FEE2E2'
-                      : licenseState.tone === 'expiring'
-                      ? '#FEF3C7'
-                      : '#ECFDF5',
-                  border:
-                    licenseState.tone === 'expired'
-                      ? '1px solid #FECACA'
-                      : licenseState.tone === 'expiring'
-                      ? '1px solid #FDE68A'
-                      : '1px solid #A7F3D0',
-                  color:
-                    licenseState.tone === 'expired'
-                      ? '#DC2626'
-                      : licenseState.tone === 'expiring'
-                      ? '#B45309'
-                      : '#059669'
-                }}
-              >
-                {licenseState.label}
-              </span>
+        {/* 2-Column Compact Work Stat Tiles */}
+        <div className="drv-prof-stats-grid">
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">Assigned workload</div>
+            <div className="drv-prof-tile-value mono">
+              {activeOrders.length} Active &middot; {completedOrders.length} Done
             </div>
-            <span className="mono" style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-main)', display: 'block', marginTop: '3px' }}>
-              {mechLicenseNo}
-            </span>
-            <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', display: 'block' }}>
-              {mechLicenseType} &bull; <span className="mono" style={{ fontWeight: 700, color: licenseState.tone === 'expired' ? '#DC2626' : licenseState.tone === 'expiring' ? '#B45309' : 'var(--text-main)' }}>Exp: {mechLicenseExpiry}</span>
-            </span>
           </div>
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">Calendar &amp; reports</div>
+            <div className="drv-prof-tile-value mono">
+              {myScheduledCount} Sched &middot; {myRecentReports.length} Reports
+            </div>
+          </div>
+        </div>
+      </div>
 
-          <div style={{
-            background: 'var(--bg-surface-subtle)',
-            border: '1px solid var(--border-light)',
-            borderRadius: '6px',
-            padding: '0.75rem 0.9rem'
-          }}>
-            <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              <ClipboardList size={12} style={{ display: 'inline', marginRight: 4, verticalAlign: '-1px' }} /> ASSIGNED WORKLOAD
-            </span>
-            <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-main)', display: 'block', marginTop: '3px' }}>
-              {activeOrders.length} Active &bull; {completedOrders.length} Completed
-            </span>
-            <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-              {myScheduledCount} scheduled maintenance {myScheduledCount === 1 ? 'entry' : 'entries'} on calendar
-            </span>
+      {/* Driver's License Card */}
+      <div className="card drv-prof-card">
+        <div className="drv-prof-lic-head">
+          <div style={{ minWidth: 0 }}>
+            <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <IdCard size={16} /> Driver&apos;s License
+            </div>
+            <div className="drv-prof-lic-sub">Update license details or renewal dates via Edit Profile.</div>
+          </div>
+          <span className={`badge ${licBadgeCls}`} style={{ flexShrink: 0 }}>
+            <span className="status-dot" aria-hidden="true" />
+            {licenseState.label}
+          </span>
+        </div>
+
+        <div className="drv-prof-lic-grid">
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">License no.</div>
+            <div className="drv-prof-tile-value mono">{mechLicenseNo || '—'}</div>
+          </div>
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">Type / restrictions</div>
+            <div className="drv-prof-tile-value">{mechLicenseType || '—'}</div>
+          </div>
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">Date acquired</div>
+            <div className="drv-prof-tile-value mono">{formatDate(mechLicenseAcquiredDate)}</div>
+          </div>
+          <div className="drv-prof-tile">
+            <div className="drv-prof-tile-label">Expiry date</div>
+            <div
+              className="drv-prof-tile-value mono"
+              style={{
+                color:
+                  licenseState.tone === 'expired'
+                    ? 'var(--bad-text)'
+                    : licenseState.tone === 'expiring'
+                    ? 'var(--warn-text)'
+                    : 'var(--text-main)'
+              }}
+            >
+              {formatDate(mechLicenseExpiry)}
+            </div>
           </div>
         </div>
       </div>
@@ -393,9 +357,9 @@ export const MechanicProfile = () => {
           gap: '4px',
           background: 'var(--bg-surface)',
           padding: '4px',
-          borderRadius: '10px',
+          borderRadius: '999px',
           border: '1px solid var(--border-light)',
-          marginBottom: '1rem'
+          alignSelf: 'flex-start'
         }}
       >
         <button
@@ -409,10 +373,10 @@ export const MechanicProfile = () => {
           style={{
             minHeight: '34px',
             padding: '0.25rem 0.95rem',
-            borderRadius: '7px',
+            borderRadius: '999px',
             border: 'none',
-            background: profileTab === 'overview' ? '#1E293B' : 'transparent',
-            color: profileTab === 'overview' ? '#FFFFFF' : 'var(--text-secondary)',
+            background: profileTab === 'overview' ? 'var(--cta-bg)' : 'transparent',
+            color: profileTab === 'overview' ? 'var(--cta-text)' : 'var(--text-secondary)',
             fontWeight: 700,
             fontSize: '0.8rem',
             cursor: 'pointer',
@@ -432,10 +396,10 @@ export const MechanicProfile = () => {
           style={{
             minHeight: '34px',
             padding: '0.25rem 0.95rem',
-            borderRadius: '7px',
+            borderRadius: '999px',
             border: 'none',
-            background: profileTab === 'archive' ? '#1E293B' : 'transparent',
-            color: profileTab === 'archive' ? '#FFFFFF' : 'var(--text-secondary)',
+            background: profileTab === 'archive' ? 'var(--cta-bg)' : 'transparent',
+            color: profileTab === 'archive' ? 'var(--cta-text)' : 'var(--text-secondary)',
             fontWeight: 700,
             fontSize: '0.8rem',
             cursor: 'pointer',
@@ -465,7 +429,7 @@ export const MechanicProfile = () => {
         <div className="alert-list">
           {myOrders.length === 0 && (
             <div className="empty-state">
-              <CheckCircle2 size={26} color="#16A34A" />
+              <CheckCircle2 size={26} color="var(--ok-dot)" />
               <strong>No work orders assigned yet</strong>
             </div>
           )}
@@ -482,7 +446,7 @@ export const MechanicProfile = () => {
                   borderRadius: '6px',
                   overflow: 'hidden',
                   flexShrink: 0,
-                  background: '#E5E7EB',
+                  background: 'var(--bg-hover)',
                   border: '1px solid var(--border-subtle)'
                 }}>
                   {v && (
@@ -540,14 +504,14 @@ export const MechanicProfile = () => {
               const secondDiag = diags[1];
 
               return (
-                <div key={v.id} className="alert-row" style={{ gap: '12px' }}>
+                <div key={v.id} className="alert-row mech-prof-list-row" style={{ gap: '12px' }}>
                   <div style={{
                     width: '44px',
                     height: '32px',
                     borderRadius: '6px',
                     overflow: 'hidden',
                     flexShrink: 0,
-                    background: '#E5E7EB',
+                    background: 'var(--bg-hover)',
                     border: '1px solid var(--border-subtle)'
                   }}>
                     <img
@@ -564,8 +528,8 @@ export const MechanicProfile = () => {
                       {branch && <span className="badge badge-muted">{branch.name}</span>}
                     </div>
                     <div className="alert-sub">
-                      {firstDiag ? `${firstDiag.name}: ${firstDiag.remainingLabel || firstDiag.nextDueDate || 'Tracked'}` : v.makeModel}
-                      {secondDiag ? ` • ${secondDiag.name}: ${secondDiag.remainingLabel || secondDiag.nextDueDate || 'Tracked'}` : ''}
+                      {firstDiag ? `${firstDiag.type || firstDiag.name}: ${firstDiag.targetDate || firstDiag.remainingLabel || 'Tracked'}` : v.makeModel}
+                      {secondDiag ? ` • ${secondDiag.type || secondDiag.name}: ${secondDiag.targetDate || secondDiag.remainingLabel || 'Tracked'}` : ''}
                     </div>
                   </div>
 
@@ -595,7 +559,7 @@ export const MechanicProfile = () => {
             </div>
           ) : (
             myRecentReports.map((r, idx) => (
-              <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '12px' }}>
+              <div key={r.voucherNo || idx} className="alert-row mech-prof-list-row" style={{ gap: '12px' }}>
                 <div className="alert-main" style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <div className="alert-top">
                     <strong>{r.plateNo || r.vehicleCode}</strong>
@@ -719,7 +683,7 @@ export const MechanicProfile = () => {
                 ) : (
                   <div className="alert-list">
                     {activeArchiveGroup.reports.map((r, idx) => (
-                      <div key={r.voucherNo || idx} className="alert-row" style={{ gap: '12px' }}>
+                      <div key={r.voucherNo || idx} className="alert-row mech-prof-list-row" style={{ gap: '12px' }}>
                         <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                           <div className="alert-top">
                             <strong>{r.plateNo || r.vehicleCode}</strong>
@@ -753,7 +717,7 @@ export const MechanicProfile = () => {
                     {activeArchiveGroup.maintenance.map(wo => {
                       const isDone = wo.status === COMPLETED;
                       return (
-                        <div key={wo.id} className="alert-row" style={{ gap: '12px' }}>
+                        <div key={wo.id} className="alert-row mech-prof-list-row" style={{ gap: '12px' }}>
                           <div className="alert-main" style={{ flex: 1, minWidth: 0 }}>
                             <div className="alert-top">
                               <strong>{wo.plateNo || '—'}</strong>
@@ -780,8 +744,8 @@ export const MechanicProfile = () => {
 
       {/* Edit Profile Modal */}
       {isEditingProfile && (
-        <div className="modal-overlay" onClick={() => setIsEditingProfile(false)}>
-          <div className="modal-box" style={{ maxWidth: '580px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setIsEditingProfile(false)}>
+          <div className="modal-box mobile-form-modal" style={{ maxWidth: '580px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-box-header">
               <div className="modal-box-title">
                 <Edit2 size={18} color="var(--primary)" />

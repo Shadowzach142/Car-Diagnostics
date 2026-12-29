@@ -36,8 +36,8 @@ export const CompleteWorkOrderModal = () => {
   const totalCost = (Number(partsCost) || 0) + (Number(laborCost) || 0);
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
+      <div className="modal-box mobile-form-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <CheckCircle2 size={20} color="#65A30D" />

@@ -128,8 +128,8 @@ export const VehicleAccessModal = () => {
   if (modalType !== 'vehicle-access' || !selectedVehicle) return null;
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
-      <div className="modal-box" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={handleClose}>
+      <div className="modal-box emp-access-modal" style={{ maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
         <div className="modal-box-header">
           <div className="modal-box-title">
@@ -182,7 +182,7 @@ export const VehicleAccessModal = () => {
         {/* Modal Body */}
         <div className="modal-box-body" style={{ padding: '1.2rem 1.35rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', maxHeight: '74vh', overflowY: 'auto' }}>
           {/* Compact Vehicle Identity */}
-          <div style={{
+          <div className="emp-access-summary" style={{
             display: 'flex',
             alignItems: 'center',
             gap: '0.85rem',
@@ -226,7 +226,7 @@ export const VehicleAccessModal = () => {
           </div>
 
           {/* Clean Segmented Tab Navigation: No Layout Shifting */}
-          <div className="segmented" style={{ width: '100%', display: 'flex' }}>
+          <div className="segmented emp-access-tabs" style={{ width: '100%', display: 'flex' }}>
             <button
               type="button"
               className={activeTab === 'authorized' ? 'active' : ''}
@@ -278,9 +278,9 @@ export const VehicleAccessModal = () => {
               {/* Checklist Action Bar (Visible in Edit Mode) */}
               {isEditMode && authorizedDrivers.length > 0 && (
                 <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  borderRadius: '8px',
+                  background: 'var(--bad-bg)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: '12px',
                   padding: '0.55rem 0.85rem',
                   display: 'flex',
                   alignItems: 'center',
@@ -294,7 +294,7 @@ export const VehicleAccessModal = () => {
                     cursor: 'pointer',
                     fontSize: '0.78rem',
                     fontWeight: 700,
-                    color: '#991B1B',
+                    color: 'var(--bad-text)',
                     userSelect: 'none'
                   }}>
                     <input
@@ -305,7 +305,7 @@ export const VehicleAccessModal = () => {
                         width: '16px',
                         height: '16px',
                         cursor: 'pointer',
-                        accentColor: '#DC2626'
+                        accentColor: 'var(--bad-dot)'
                       }}
                     />
                     <span>Select All ({authorizedDrivers.length})</span>
@@ -316,8 +316,8 @@ export const VehicleAccessModal = () => {
                     className="btn btn-sm"
                     disabled={selectedToRemove.length === 0}
                     style={{
-                      background: selectedToRemove.length > 0 ? '#DC2626' : '#E2E8F0',
-                      color: selectedToRemove.length > 0 ? '#FFFFFF' : '#94A3B8',
+                      background: selectedToRemove.length > 0 ? 'var(--bad-dot)' : 'var(--bg-surface-subtle)',
+                      color: selectedToRemove.length > 0 ? '#FFFFFF' : 'var(--text-muted)',
                       border: 'none',
                       fontSize: '0.75rem',
                       padding: '0.3rem 0.75rem',
@@ -326,7 +326,7 @@ export const VehicleAccessModal = () => {
                       gap: '0.35rem',
                       cursor: selectedToRemove.length > 0 ? 'pointer' : 'not-allowed',
                       fontWeight: 700,
-                      borderRadius: '6px'
+                      borderRadius: '8px'
                     }}
                     onClick={handleBatchRevoke}
                   >
@@ -377,9 +377,9 @@ export const VehicleAccessModal = () => {
                           alignItems: 'center',
                           gap: '0.75rem',
                           padding: '0.55rem 0.8rem',
-                          background: isSelected ? '#FEF2F2' : 'var(--bg-surface)',
-                          border: isSelected ? '1.5px solid #FCA5A5' : '1px solid var(--border-light)',
-                          borderRadius: '8px',
+                          background: isSelected ? 'var(--bad-bg)' : 'var(--bg-surface)',
+                          border: isSelected ? '1.5px solid var(--bad-dot)' : '1px solid var(--border-light)',
+                          borderRadius: '12px',
                           justifyContent: 'space-between',
                           cursor: isEditMode ? 'pointer' : 'default',
                           transition: 'background 0.15s ease'
@@ -397,7 +397,7 @@ export const VehicleAccessModal = () => {
                                 width: '18px',
                                 height: '18px',
                                 cursor: 'pointer',
-                                accentColor: '#DC2626',
+                                accentColor: 'var(--bad-dot)',
                                 flexShrink: 0
                               }}
                             />
@@ -407,8 +407,8 @@ export const VehicleAccessModal = () => {
                             width: '36px',
                             height: '36px',
                             borderRadius: '50%',
-                            background: '#1E293B',
-                            color: '#FFFFFF',
+                            background: 'var(--cta-bg)',
+                            color: 'var(--cta-text)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -435,9 +435,9 @@ export const VehicleAccessModal = () => {
                             type="button"
                             className="btn btn-xs btn-outline"
                             style={{
-                              color: '#DC2626',
-                              borderColor: '#FECACA',
-                              background: isSelected ? '#FEE2E2' : 'transparent',
+                              color: 'var(--bad-text)',
+                              borderColor: 'var(--border-medium)',
+                              background: isSelected ? 'var(--bad-bg)' : 'transparent',
                               fontSize: '0.72rem',
                               padding: '0.2rem 0.5rem',
                               display: 'inline-flex',
@@ -546,9 +546,9 @@ export const VehicleAccessModal = () => {
                           alignItems: 'center',
                           gap: '0.75rem',
                           padding: '0.55rem 0.8rem',
-                          background: isJustGranted ? '#F0FDF4' : 'var(--bg-surface)',
-                          border: isJustGranted ? '1.5px solid #86EFAC' : '1px solid var(--border-light)',
-                          borderRadius: '8px',
+                          background: isJustGranted ? 'var(--ok-bg)' : 'var(--bg-surface)',
+                          border: isJustGranted ? '1.5px solid var(--ok-dot)' : '1px solid var(--border-light)',
+                          borderRadius: '12px',
                           justifyContent: 'space-between',
                           transition: 'all 0.2s ease'
                         }}
@@ -558,8 +558,8 @@ export const VehicleAccessModal = () => {
                             width: '36px',
                             height: '36px',
                             borderRadius: '50%',
-                            background: '#1E293B',
-                            color: '#FFFFFF',
+                            background: 'var(--cta-bg)',
+                            color: 'var(--cta-text)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -585,13 +585,13 @@ export const VehicleAccessModal = () => {
                           <span style={{
                             fontSize: '0.74rem',
                             fontWeight: 700,
-                            color: '#16A34A',
+                            color: 'var(--ok-text)',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.25rem',
                             padding: '0.25rem 0.6rem',
-                            background: '#DCFCE7',
-                            borderRadius: '4px',
+                            background: 'var(--ok-bg)',
+                            borderRadius: '999px',
                             flexShrink: 0
                           }}>
                             <CheckCircle2 size={13} /> Authorized

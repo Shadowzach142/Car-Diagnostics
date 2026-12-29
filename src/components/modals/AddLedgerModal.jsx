@@ -239,8 +239,8 @@ export const AddLedgerModal = () => {
   };
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
-      <div className="modal-box" style={{ maxWidth: '540px' }} onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
+      <div className="modal-box mobile-form-modal" style={{ maxWidth: '540px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-box-header">
           <div className="modal-box-title">
             <FileText size={19} color="var(--primary)" />
@@ -306,9 +306,9 @@ export const AddLedgerModal = () => {
                   style={{
                     width: '100%',
                     padding: '0.9rem 1rem',
-                    borderRadius: '8px',
-                    border: fileError ? '1.5px dashed #DC2626' : isDragging ? '1.5px dashed #84CC16' : '1px dashed var(--border-medium)',
-                    background: isDragging ? '#F7FDE8' : 'var(--bg-surface-subtle)',
+                    borderRadius: '12px',
+                    border: fileError ? '1.5px dashed var(--bad-dot)' : isDragging ? '1.5px dashed var(--ok-dot)' : '1px dashed var(--border-medium)',
+                    background: isDragging ? 'var(--ok-bg)' : 'var(--bg-surface-subtle)',
                     color: 'var(--text-secondary)',
                     fontSize: '0.82rem',
                     cursor: 'pointer',
@@ -352,8 +352,8 @@ export const AddLedgerModal = () => {
                         style={{
                           width: '40px',
                           height: '40px',
-                          borderRadius: '6px',
-                          background: '#fff',
+                          borderRadius: '8px',
+                          background: 'var(--bg-surface)',
                           border: '1px solid var(--border-light)',
                           display: 'flex',
                           alignItems: 'center',

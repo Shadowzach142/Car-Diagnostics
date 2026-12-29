@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useModalBackHandler } from '../../hooks/useModalBackHandler';
 import {
   X,
   CalendarDays,
@@ -39,6 +40,8 @@ export const DateRangeCalendarField = ({
   const dayCount = calcDaysInclusive(safeStart, safeEnd);
 
   const [open, setOpen] = useState(false);
+
+  useModalBackHandler(open, () => setOpen(false));
   const [viewMonth, setViewMonth] = useState(() => {
     const [y, m] = safeStart.split('-').map(Number);
     return new Date(y || new Date().getFullYear(), (m || 1) - 1, 1);
@@ -151,7 +154,7 @@ export const DateRangeCalendarField = ({
 
       {open && (
         <div
-          className="modal-overlay"
+          className="modal-overlay emp-mobile-modal-overlay"
           style={{ zIndex: 1300 }}
           onClick={(e) => {
             e.stopPropagation();
@@ -159,7 +162,7 @@ export const DateRangeCalendarField = ({
           }}
         >
           <div
-            className="modal-box"
+            className="modal-box mobile-form-modal"
             style={{ maxWidth: '640px' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -224,7 +227,7 @@ export const DateRangeCalendarField = ({
               <div
                 style={{
                   border: '1px solid var(--border-light)',
-                  borderRadius: '10px',
+                  borderRadius: '14px',
                   overflow: 'hidden',
                   background: 'var(--bg-surface)'
                 }}
@@ -280,13 +283,13 @@ export const DateRangeCalendarField = ({
                           cursor: 'pointer',
                           background:
                             isStart || isEnd
-                              ? '#D9F99D'
+                              ? 'var(--cta-bg)'
                               : inRange
-                              ? '#F7FEE7'
+                              ? 'var(--bg-surface-subtle)'
                               : isToday
-                              ? '#F0FDF4'
+                              ? 'var(--ok-bg)'
                               : 'var(--bg-surface)',
-                          boxShadow: isToday ? 'inset 0 0 0 1.5px #16A34A' : 'none',
+                          boxShadow: isToday && !(isStart || isEnd) ? 'inset 0 0 0 1.5px var(--ok-dot)' : 'none',
                           display: 'flex',
                           flexDirection: 'column',
                           justifyContent: 'space-between'
@@ -297,14 +300,16 @@ export const DateRangeCalendarField = ({
                             style={{
                               fontSize: '0.78rem',
                               fontWeight: isToday || isStart || isEnd ? 800 : 600,
-                              color: isToday
+                              color: isStart || isEnd
+                                ? 'var(--cta-text)'
+                                : isToday
                                 ? '#FFFFFF'
                                 : cell.inMonth
                                 ? 'var(--text-main)'
                                 : 'var(--text-tertiary)',
-                              ...(isToday
+                              ...(isToday && !(isStart || isEnd)
                                 ? {
-                                    background: '#16A34A',
+                                    background: 'var(--ok-dot)',
                                     borderRadius: '999px',
                                     width: '21px',
                                     height: '21px',
@@ -318,13 +323,13 @@ export const DateRangeCalendarField = ({
                             {cell.dayNum}
                           </span>
                           {isStart && isEnd ? (
-                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#3F6212' }}>1 DAY</span>
+                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: 'var(--cta-text)' }}>1 DAY</span>
                           ) : isStart ? (
-                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#3F6212' }}>START</span>
+                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: 'var(--cta-text)' }}>START</span>
                           ) : isEnd ? (
-                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: '#3F6212' }}>DUE</span>
+                            <span style={{ fontSize: '0.58rem', fontWeight: 800, color: 'var(--cta-text)' }}>DUE</span>
                           ) : isToday ? (
-                            <span style={{ fontSize: '0.56rem', fontWeight: 800, color: '#15803D' }}>TODAY</span>
+                            <span style={{ fontSize: '0.56rem', fontWeight: 800, color: 'var(--ok-text)' }}>TODAY</span>
                           ) : null}
                         </div>
                       </div>

@@ -157,9 +157,9 @@ export const BookingDetailModal = () => {
     : null;
 
   return (
-    <div className="modal-overlay" onClick={() => setModalType(null)}>
+    <div className="modal-overlay emp-mobile-modal-overlay" onClick={() => setModalType(null)}>
       <div
-        className="modal-box"
+        className="modal-box mobile-form-modal"
         onClick={(e) => e.stopPropagation()}
         style={{ maxWidth: isNote ? '480px' : '540px' }}
       >

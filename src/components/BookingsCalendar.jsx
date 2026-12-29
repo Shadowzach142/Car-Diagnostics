@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useModalBackHandler } from '../hooks/useModalBackHandler';
 import { getVehicleImage } from '../data/fleetData';
 import { formatVehicleShort, VEHICLE_GROUPS } from '../utils/formatters';
 import {
@@ -86,6 +87,16 @@ export const BookingsCalendar = () => {
     () => new Set((driverVehicles || []).map(v => v.code)),
     [driverVehicles]
   );
+  const activeDriverNameNorm = (activeDriver?.name || '').trim().toLowerCase();
+  const activeDriverId = activeDriver?.id || null;
+  const driverAssignedVehicleCodes = useMemo(() => {
+    if (!isDriver) return new Set();
+    const primary = (driverVehicles || []).filter(
+      v => (v.assignedDriver || '').trim().toLowerCase() === activeDriverNameNorm
+    );
+    const scoped = primary.length > 0 ? primary : (driverVehicles || []);
+    return new Set(scoped.map(v => v.code));
+  }, [isDriver, driverVehicles, activeDriverNameNorm]);
 
   const [currentDate, setCurrentDate] = useState(INITIAL_DATE);
   const [selectedDateStr, setSelectedDateStr] = useState(getTodayStr);
@@ -140,6 +151,9 @@ export const BookingsCalendar = () => {
   const [ticketAssignedMech, setTicketAssignedMech] = useState('');
   const [ticketScheduleNotes, setTicketScheduleNotes] = useState('');
 
+  useModalBackHandler(mobileTicketsOpen, () => setMobileTicketsOpen(false));
+  useModalBackHandler(Boolean(schedulingTicket), () => setSchedulingTicket(null));
+
   const openTicketScheduleModal = (ticket, presetDate = null, presetHour = null) => {
     if (!ticket || ticket.status === 'SCHEDULED' || !canEditCalendar) return;
     const defaultDate = presetDate || selectedDateStr || getTodayStr();
@@ -189,8 +203,83 @@ export const BookingsCalendar = () => {
 
   const showTicketsPanel = !isDriver;
 
+  const mechAssignedVehicles = useMemo(() => {
+    if (!isMechanic) return { ids: new Set(), codes: new Set(), plates: new Set() };
+    const ids = new Set();
+    const codes = new Set();
+    const plates = new Set();
+    const mechDriver = (drivers || []).find(
+      d => (d.name || '').trim().toLowerCase() === mechShort
+    );
+    const addVeh = (v) => {
+      if (!v) return;
+      if (v.id) ids.add(v.id);
+      if (v.code) codes.add(v.code);
+      if (v.plateNo) plates.add(v.plateNo);
+    };
+    const addByRef = (vId, vCode, vPlate) => {
+      const matched = (vehicles || []).find(
+        v => (vId && v.id === vId) || (vCode && v.code === vCode) || (vPlate && v.plateNo === vPlate)
+      );
+      if (matched) {
+        addVeh(matched);
+      } else {
+        if (vId) ids.add(vId);
+        if (vCode) codes.add(vCode);
+        if (vPlate) plates.add(vPlate);
+      }
+    };
+
+    // 1. Vehicles explicitly assigned/authorized to this mechanic
+    (vehicles || []).forEach(v => {
+      const vm = (v.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+      const hasAuth = mechDriver && Array.isArray(v.authorizedDriverIds) && v.authorizedDriverIds.includes(mechDriver.id);
+      if (vm === mechShort || hasAuth) addVeh(v);
+    });
+
+    // 2. Work orders assigned to this mechanic
+    (workOrders || []).forEach(wo => {
+      if ((wo.assignedMechanic || '').split(' (')[0].trim().toLowerCase() === mechShort) {
+        addByRef(wo.vehicleId, wo.vehicleCode, wo.plateNo);
+      }
+    });
+
+    // 3. Bookings / schedules assigned to or created by this mechanic
+    (bookings || []).forEach(b => {
+      const bDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+      const bCreator = (b.createdBy || '').split(' (')[0].trim().toLowerCase();
+      if (bDriver === mechShort || (b.createdByRole === 'MECHANIC' && bCreator === mechShort)) {
+        if (b.vehicleId || b.vehicleCode || b.plateNo) {
+          addByRef(b.vehicleId, b.vehicleCode, b.plateNo);
+        }
+      }
+    });
+
+    // 4. Mechanic tickets raised by or assigned to this mechanic
+    (mechanicTickets || []).forEach(t => {
+      const tMech = (t.mechanic || '').split(' (')[0].trim().toLowerCase();
+      const tAssigned = (t.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+      if (tMech === mechShort || tAssigned === mechShort) {
+        addByRef(t.vehicleId, t.vehicleCode, t.plateNo);
+      }
+    });
+
+    return { ids, codes, plates };
+  }, [isMechanic, vehicles, drivers, workOrders, bookings, mechanicTickets, mechShort]);
+
   const { pendingTickets, scheduledTickets } = useMemo(() => {
-    const list = Array.isArray(mechanicTickets) ? mechanicTickets : [];
+    let list = Array.isArray(mechanicTickets) ? mechanicTickets : [];
+    if (isMechanic) {
+      list = list.filter(t => {
+        const raisedBy = (t.mechanic || '').split(' (')[0].trim().toLowerCase();
+        const assignedTo = (t.assignedMechanic || '').split(' (')[0].trim().toLowerCase();
+        const inAssignedVeh =
+          (t.vehicleId && mechAssignedVehicles.ids.has(t.vehicleId)) ||
+          (t.vehicleCode && mechAssignedVehicles.codes.has(t.vehicleCode)) ||
+          (t.plateNo && mechAssignedVehicles.plates.has(t.plateNo));
+        return inAssignedVeh || raisedBy === mechShort || assignedTo === mechShort;
+      });
+    }
     const pending = list
       .filter(t => t.status !== 'SCHEDULED')
       .sort((a, b) => String(b.dateRaised || '').localeCompare(String(a.dateRaised || '')));
@@ -198,7 +287,7 @@ export const BookingsCalendar = () => {
       .filter(t => t.status === 'SCHEDULED')
       .sort((a, b) => String(a.scheduledDate || '').localeCompare(String(b.scheduledDate || '')));
     return { pendingTickets: pending, scheduledTickets: scheduled };
-  }, [mechanicTickets]);
+  }, [mechanicTickets, isMechanic, mechShort, mechAssignedVehicles]);
 
   const formatShortMonthDay = (dateStr) => {
     if (!dateStr) return '—';
@@ -562,14 +651,6 @@ export const BookingsCalendar = () => {
 
   // Filtered Bookings & Compliance Events
   const filteredBookings = useMemo(() => {
-    const myAssignedVehicleCodes = isMechanic
-      ? new Set(
-          workOrders
-            .filter(w => (w.assignedMechanic || '').split(' (')[0].trim().toLowerCase() === mechShort)
-            .map(w => w.vehicleCode)
-        )
-      : null;
-
     return allCalendarEvents.filter(b => {
       if (b.id && b.id.endsWith('-DUE')) {
         const parentId = b.id.replace(/-DUE$/, '');
@@ -579,21 +660,66 @@ export const BookingsCalendar = () => {
         return false;
       }
       if (isDriver) {
-        // Availability of MY authorized vehicles + MY license only (no notes, no other drivers' licenses)
+        const normEventDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+        const matchesMeByDriver =
+          (activeDriverId && b.driverId === activeDriverId) ||
+          (Boolean(activeDriverNameNorm) && normEventDriver === activeDriverNameNorm);
+
+        // 1. Driver's License Expiry — ONLY the logged-in driver's own license
         if (b.complianceSubType === 'LICENSE_EXPIRY') {
-          if (b.driverId !== activeDriver?.id) return false;
-        } else if (!driverVehicleCodes.has(b.vehicleCode)) {
+          if (!matchesMeByDriver) return false;
+        }
+        // 2. Internal calendar notes — hide for drivers
+        else if (b.type === 'NOTE' || !b.vehicleCode) {
           return false;
+        }
+        // 3. Vehicle compliance / expiry (Insurance & LTO) — ONLY vehicles assigned to this driver
+        else if (b.isComplianceRecord) {
+          if (!driverAssignedVehicleCodes.has(b.vehicleCode)) return false;
+        }
+        // 4. Maintenance — ONLY on this driver's assigned vehicle (or explicitly assigned to this driver)
+        else if (b.type === 'MAINTENANCE') {
+          const isMyAssignedVehicle = driverAssignedVehicleCodes.has(b.vehicleCode);
+          if (!matchesMeByDriver && !isMyAssignedVehicle) return false;
+          const assignedToOtherDriver = (drivers || []).some(
+            d => d.id !== activeDriverId && (d.name || '').trim().toLowerCase() === normEventDriver
+          );
+          if (assignedToOtherDriver) return false;
+        }
+        // 5. Dispatches / patrols / other schedules — ONLY events assigned to the logged-in driver
+        else {
+          if (!matchesMeByDriver) return false;
         }
       }
       if (isMechanic) {
-        const createdByMech = b.createdByRole === 'MECHANIC' || (b.createdBy || '').split(' (')[0].trim().toLowerCase() === mechShort;
-        if (!createdByMech) {
-          if (b.type !== 'MAINTENANCE') return false;
-          const driverShort = (b.driver || '').split(' (')[0].trim().toLowerCase();
-          if (driverShort !== mechShort && !myAssignedVehicleCodes.has(b.vehicleCode)) {
-            return false;
-          }
+        const normEventDriver = (b.driver || '').split(' (')[0].trim().toLowerCase();
+        const createdByMech =
+          b.createdByRole === 'MECHANIC' &&
+          (b.createdBy || '').split(' (')[0].trim().toLowerCase() === mechShort;
+        const inAssignedVeh =
+          (b.vehicleId && mechAssignedVehicles.ids.has(b.vehicleId)) ||
+          (b.vehicleCode && mechAssignedVehicles.codes.has(b.vehicleCode)) ||
+          (b.plateNo && mechAssignedVehicles.plates.has(b.plateNo));
+
+        // 1. Personal Driver's License Expiry — ONLY the logged-in mechanic's own license
+        if (b.complianceSubType === 'LICENSE_EXPIRY') {
+          if (normEventDriver !== mechShort) return false;
+        }
+        // 2. Vehicle Compliance / Expiry (Insurance & LTO) — ONLY vehicles in assignedVehicleSet
+        else if (b.isComplianceRecord) {
+          if (!inAssignedVeh) return false;
+        }
+        // 3. Calendar notes without a vehicle — ONLY notes created by this mechanic
+        else if (b.type === 'NOTE' || !b.vehicleCode) {
+          if (!createdByMech) return false;
+        }
+        // 4. Maintenance schedules — ONLY vehicles in assignedVehicleSet (or created by / assigned to this mechanic)
+        else if (b.type === 'MAINTENANCE') {
+          if (!inAssignedVeh && !createdByMech && normEventDriver !== mechShort) return false;
+        }
+        // 5. Dispatches / patrols — hide unrelated vehicles; on assigned vehicles keep only mechanic-created/assigned items
+        else {
+          if (!inAssignedVeh || (!createdByMech && normEventDriver !== mechShort)) return false;
         }
       }
       if (vehicleFilter !== 'ALL' && b.vehicleCode !== vehicleFilter && b.vehicleId !== vehicleFilter) {
@@ -607,7 +733,7 @@ export const BookingsCalendar = () => {
       }
       return true;
     });
-  }, [allCalendarEvents, expiryOnly, vehicleFilter, typeFilter, branchFilter, isMechanic, mechShort, workOrders, isDriver, driverVehicleCodes, activeDriver]);
+  }, [allCalendarEvents, expiryOnly, vehicleFilter, typeFilter, branchFilter, isMechanic, mechShort, mechAssignedVehicles, isDriver, driverAssignedVehicleCodes, activeDriverId, activeDriverNameNorm, drivers]);
 
   // Click on a booking or compliance record
   const handleBookingClick = (booking) => {
@@ -628,6 +754,10 @@ export const BookingsCalendar = () => {
       }
       setSelectedBooking(booking);
       setModalType('booking-detail');
+      return;
+    }
+    if (isMechanic && booking.isComplianceRecord && booking.complianceSubType === 'LICENSE_EXPIRY') {
+      setActiveTab('profile');
       return;
     }
     if (booking.isComplianceRecord) {
@@ -1386,10 +1516,10 @@ export const BookingsCalendar = () => {
                             gap: '0.5rem',
                             padding: '0.35rem 0.65rem',
                             borderRadius: `${continuesLeft ? '0' : '8px'} ${continuesRight ? '0' : '8px'} ${continuesRight ? '0' : '8px'} ${continuesLeft ? '0' : '8px'}`,
-                            border: `1px solid ${isMaint ? '#F59E0B' : '#3B82F6'}`,
+                            border: `1px solid ${isMaint ? 'var(--warn-dot)' : 'var(--info-text)'}`,
                             borderLeftWidth: continuesLeft ? '0' : '4px',
-                            background: isMaint ? '#FEF3C7' : '#DBEAFE',
-                            color: isMaint ? '#92400E' : '#1E40AF',
+                            background: isMaint ? 'var(--warn-bg)' : 'var(--info-bg)',
+                            color: isMaint ? 'var(--warn-text)' : 'var(--info-text)',
                             cursor: canEditCalendar && !(isMechanic && b.isComplianceRecord) ? 'grab' : 'pointer',
                             opacity: draggedBookingId === b.id ? 0.55 : 1,
                             textAlign: 'left',
@@ -2182,8 +2312,8 @@ export const BookingsCalendar = () => {
                           textAlign: 'left',
                           padding: '0.65rem 0.8rem',
                           borderRadius: '10px',
-                          background: isExpiry ? '#FEF2F2' : 'var(--bg-surface-subtle)',
-                          border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                          background: isExpiry ? 'var(--bad-bg)' : 'var(--bg-surface-subtle)',
+                          border: isExpiry ? '1px solid var(--bad-dot)' : '1px solid var(--border-light)',
                           cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
@@ -2191,12 +2321,12 @@ export const BookingsCalendar = () => {
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
-                          <strong style={{ fontSize: '0.84rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)' }}>
+                          <strong style={{ fontSize: '0.84rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-main)' }}>
                             {getBookingDisplayId(b)} · {b.title}
                           </strong>
-                          <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                          <ChevronRight size={14} color={isExpiry ? 'var(--bad-text)' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                         </div>
-                        <div style={{ fontSize: '0.74rem', color: isExpiry ? '#991B1B' : 'var(--text-secondary)' }}>
+                        <div style={{ fontSize: '0.74rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-secondary)' }}>
                           {(b.driver || '').split(' (')[0]}
                           {isMultiDay ? ` · ${b.date} → Due ${endStr}` : ` · ${b.startTime || '08:00'}`}
                         </div>
@@ -2209,7 +2339,7 @@ export const BookingsCalendar = () => {
 
             {/* Right Column: All Scheduled / Expiry Dates in Month */}
             <div className="calendar-agenda-col calendar-agenda-col-month">
-              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? '#DC2626' : 'var(--text-tertiary)', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.06em', color: expiryOnly ? 'var(--bad-text)' : 'var(--text-tertiary)', textTransform: 'uppercase' }}>
                 {expiryOnly ? `ALL EXPIRY DATES IN ${monthAgendaData.currentMonthShortUpper}` : `ALL SCHEDULED DATES IN ${monthAgendaData.currentMonthShortUpper}`}
               </div>
 
@@ -2253,16 +2383,16 @@ export const BookingsCalendar = () => {
                           gap: '0.5rem',
                           padding: '0.55rem 0.75rem',
                           borderRadius: '8px',
-                          background: isExpiry ? '#FEF2F2' : 'var(--bg-surface)',
-                          border: isExpiry ? '1px solid #FCA5A5' : '1px solid var(--border-light)',
+                          background: isExpiry ? 'var(--bad-bg)' : 'var(--bg-surface)',
+                          border: isExpiry ? '1px solid var(--bad-dot)' : '1px solid var(--border-light)',
                           textAlign: 'left',
                           cursor: 'pointer'
                         }}
                       >
-                        <span style={{ fontSize: '0.78rem', color: isExpiry ? '#B91C1C' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <span style={{ fontSize: '0.78rem', color: isExpiry ? 'var(--bad-text)' : 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           <strong>{isMultiDay ? `${dLabel}–${endLabel}` : dLabel}:</strong> {getBookingDisplayId(b)} ({b.category || b.type})
                         </span>
-                        <ChevronRight size={14} color={isExpiry ? '#DC2626' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
+                        <ChevronRight size={14} color={isExpiry ? 'var(--bad-text)' : 'var(--text-tertiary)'} style={{ flexShrink: 0 }} />
                       </button>
                     );
                   })}
