@@ -14,6 +14,17 @@ if (window.location.protocol !== 'file:') {
   }
 }
 
+// 0. Resolve "Launch Workspace" links across Vite dev (/landing/index.html), standalone landing (:4174), and file://
+document.querySelectorAll('[data-launch-workspace]').forEach((link) => {
+  if (window.location.protocol === 'file:') {
+    link.setAttribute('href', '../index.html');
+  } else if (window.location.port === '4174') {
+    link.setAttribute('href', `${window.location.protocol}//${window.location.hostname}:5173/`);
+  } else {
+    link.setAttribute('href', '/');
+  }
+});
+
 // 1. Responsive Site Header (inline desktop vs native popover mobile)
 const header = document.getElementById('site-header');
 const headerInner = header?.querySelector('.header-inner');

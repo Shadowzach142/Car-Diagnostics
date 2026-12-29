@@ -3,6 +3,7 @@ import { FleetProvider, useFleet } from './context/FleetContext';
 import { useModalBackHandler } from './hooks/useModalBackHandler';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
+import { LoginPage } from './components/LoginPage';
 import { Dashboard } from './components/Dashboard';
 import { OngoingHealth } from './components/OngoingHealth';
 import { MaintenanceHub } from './components/MaintenanceHub';
@@ -38,6 +39,7 @@ const AppContent = () => {
   const {
     activeTab,
     settings,
+    isAuthenticated,
     modalType,
     setModalType,
     mobileSidebarOpen,
@@ -45,9 +47,12 @@ const AppContent = () => {
   } = useFleet();
 
   // Hardware/browser Back closes mobile sidebar drawer and any global modal before navigating tabs
-  useModalBackHandler(mobileSidebarOpen, () => setMobileSidebarOpen(false));
-  useModalBackHandler(Boolean(modalType), () => setModalType(null));
+  useModalBackHandler(isAuthenticated && mobileSidebarOpen, () => setMobileSidebarOpen(false));
+  useModalBackHandler(isAuthenticated && Boolean(modalType), () => setModalType(null));
 
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
   const isMechanic = settings?.currentRole === 'MECHANIC';
   const isDriver = settings?.currentRole === 'DRIVER';
   const mechanicAllowedTabs = ['dashboard', 'profiling', 'bookings', 'health', 'maintenance', 'auditing', 'profile'];
